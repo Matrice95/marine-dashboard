@@ -1,0 +1,308 @@
+'use client';
+
+import React from 'react';
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend,
+  ChartOptions,
+} from 'chart.js';
+import annotationPlugin from 'chartjs-plugin-annotation';
+import { Line } from 'react-chartjs-2';
+import { WaveData } from '@/types/weather';
+import { WeatherUtils } from '@/utils/weather';
+import { Waves } from 'lucide-react';
+import { useTranslation } from '@/contexts/TranslationContext';
+import { generateDayAlternatingAnnotations } from '@/utils/chartAnnotations';
+
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend,
+  annotationPlugin
+);
+
+interface WaveChartProps {
+  data: WaveData[];
+  className?: string;
+}
+
+export const WaveChart: React.FC<WaveChartProps> = ({ data, className = '' }) => {
+  const { t } = useTranslation();
+  
+  const labels = data.map(item => {
+    const date = new Date(item.timestamp);
+    return date.toLocaleTimeString(t('locale') as string, { 
+      hour: '2-digit',
+      hour12: false
+    }).slice(0, 2); // Garder seulement l'heure (00, 06, 12, 18)
+  });
+
+  const chartData = {
+    labels,
+    datasets: [
+      {
+        label: t('chart.significantHeight'),
+        data: data.map(item => item.significantHeight),
+        borderColor: '#1f2937',
+        backgroundColor: '#1f2937',
+        borderWidth: 3,
+        pointRadius: 3,
+        yAxisID: 'y-m',
+      },
+      {
+        label: t('chart.maxHeight'),
+        data: data.map(item => item.maxHeight),
+        borderColor: '#374151',
+        backgroundColor: '#374151',
+        borderWidth: 2,
+        borderDash: [8, 4],
+        pointRadius: 3,
+        yAxisID: 'y-m',
+      },
+      {
+        label: t('chart.swellHeight'),
+        data: data.map(item => item.swellHeight),
+        borderColor: '#9ca3af',
+        backgroundColor: '#9ca3af',
+        borderWidth: 2,
+        pointRadius: 2,
+        yAxisID: 'y-m',
+      },
+      {
+        label: t('chart.windWaveHeight'),
+        data: data.map(item => item.windWaveHeight),
+        borderColor: '#d1d5db',
+        backgroundColor: '#d1d5db',
+        borderWidth: 2,
+        borderDash: [4, 4],
+        pointRadius: 2,
+        yAxisID: 'y-m',
+      },
+    ],
+  };
+
+  const options: ChartOptions<'line'> = {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: {
+      mode: 'index' as const,
+      intersect: false,
+    },
+    plugins: {
+      annotation: {
+        annotations: generateDayAlternatingAnnotations(data)
+      },
+      legend: {
+        position: 'top' as const,
+        labels: {
+          usePointStyle: false,
+          boxWidth: 40,
+          boxHeight: 3,
+          font: {
+            size: 12,
+          },
+          generateLabels: function(chart) {
+            const original = ChartJS.defaults.plugins.legend.labels.generateLabels;
+            const labels = original.call(this, chart);
+            
+            labels.forEach((label) => {
+              if (label.text?.includes('- - -')) {
+                label.lineDash = [8, 4];
+              } else if (label.text?.includes('· · ·')) {
+                label.lineDash = [4, 4];
+              }
+            });
+            
+            return labels;
+          }
+        }
+      },
+      title: {
+        display: true,
+        text: t('chart.waveTitle'),
+        font: {
+          size: 16,
+          weight: 'bold',
+        }
+      },
+      tooltip: {
+        callbacks: {
+          afterBody: (context) => {
+            if (context.length > 0) {
+              const dataIndex = context[0].dataIndex;
+              const waveData = data[dataIndex];
+              return [
+                `Direction: ${Math.round(waveData.waveDirection)}°`,
+                `Période: ${waveData.wavePeriod.toFixed(1)}s`
+              ];
+            }
+            return [];
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        display: true,
+        title: {
+          display: true,
+          text: t('chart.timeHours'),
+          font: {
+            size: 12,
+            weight: 'bold',
+          }
+        },
+        ticks: {
+          font: {
+            size: 11,
+          },
+          callback: function(value, index) {
+            // Afficher seulement les heures 00, 06, 12, 18 (pas de temps de 6h)
+            const label = labels[index];
+            if (label) {
+              const hour = label.slice(0, 2); // Extraire les 2 premiers caractères (l'heure)
+              if (['00', '06', '12', '18'].includes(hour)) {
+                return label;
+              }
+            }
+            return '';
+          }
+        }
+      },
+      'y-m': {
+        type: 'linear' as const,
+        display: true,
+        position: 'left' as const,
+        title: {
+          display: true,
+          text: t('chart.waveHeightAxis'),
+          font: {
+            size: 12,
+            weight: 'bold',
+          }
+        },
+        grid: {
+          drawOnChartArea: true,
+        },
+        ticks: {
+          font: {
+            size: 11,
+          }
+        }
+      },
+      'y-ft': {
+        type: 'linear' as const,
+        display: true,
+        position: 'right' as const,
+        title: {
+          display: true,
+          text: 'Hauteur des vagues (ft)',
+          font: {
+            size: 12,
+            weight: 'bold',
+          }
+        },
+        grid: {
+          drawOnChartArea: false,
+        },
+        ticks: {
+          callback: function(value) {
+            return WeatherUtils.metersToFeet(Number(value)).toFixed(1);
+          },
+          font: {
+            size: 11,
+          }
+        }
+      },
+    },
+  };
+
+  // Composant pour la direction des vagues et périodes
+  const WaveDirectionAndPeriod = () => (
+    <div className="mt-6 space-y-4">
+      {/* Direction des vagues */}
+      <div className="p-4 bg-blue-50 rounded-lg">
+        <h4 className="text-sm font-semibold mb-3 text-center">Direction des Vagues</h4>
+        <div className="grid grid-cols-4 md:grid-cols-10 lg:grid-cols-20 gap-2">
+          {data.map((item, index) => {
+            const date = new Date(item.timestamp);
+            
+            return (
+              <div key={index} className="flex flex-col items-center">
+                <div className="text-xs text-gray-600 mb-1">
+                  {date.getDate()}/{date.getMonth() + 1}
+                </div>
+                <div className="text-xs text-gray-500 mb-2">
+                  {String(date.getHours()).padStart(2, '0')}h
+                </div>
+                <div 
+                  className="relative w-8 h-8 rounded-full border-2 border-blue-400 bg-blue-100 flex items-center justify-center transition-all hover:scale-110"
+                  title={`Direction: ${Math.round(item.waveDirection)}°`}
+                >
+                  <Waves 
+                    className="w-4 h-4 text-blue-600"
+                    style={{
+                      transform: `rotate(${item.waveDirection}deg)`,
+                    }}
+                  />
+                </div>
+                <div className="text-xs mt-1 text-gray-600 text-center">
+                  {Math.round(item.waveDirection)}°
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Période des vagues (toutes les valeurs sur 5 jours) */}
+      <div className="p-4 bg-gray-50 rounded-lg">
+        <h4 className="text-sm font-semibold mb-3 text-center">Période des Vagues (Tz) - 5 jours</h4>
+        <div className="grid grid-cols-4 md:grid-cols-10 lg:grid-cols-20 gap-2">
+          {data.map((item, index) => {
+            const date = new Date(item.timestamp);
+            const isToday = date.toDateString() === new Date().toDateString();
+            
+            return (
+              <div key={index} className={`text-center p-2 rounded-lg transition-all ${
+                isToday ? 'bg-blue-100 border-2 border-blue-300' : 'bg-white border border-gray-200'
+              }`}>
+                <div className="text-xs text-gray-600">
+                  {date.getDate()}/{date.getMonth() + 1}
+                </div>
+                <div className="text-xs text-gray-500">
+                  {String(date.getHours()).padStart(2, '0')}h
+                </div>
+                <div className="text-lg font-bold text-blue-600 mt-1">
+                  {item.wavePeriod.toFixed(1)}
+                </div>
+                <div className="text-xs text-gray-500">
+                  sec
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className={`bg-white rounded-lg shadow-lg p-6 ${className}`}>
+      <div className="h-[500px] w-full">
+        <Line data={chartData} options={options} />
+      </div>
+      <WaveDirectionAndPeriod />
+    </div>
+  );
+};

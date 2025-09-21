@@ -1,0 +1,299 @@
+{
+  "app": {
+    "title": "MarineWatch Pro",
+    "subtitle": "Maritime weather monitoring",
+    "loading": "Loading weather data..."
+  },
+  "header": {
+    "dashboard": {
+      "title": "Weather Monitoring",
+      "platform": "Marine Platform Alpha",
+      "lastUpdate": "Last update",
+      "realTimeData": "Real-time data",
+      "autoUpdate": "Auto-refresh",
+      "downloadPDF": "Download PDF bulletin",
+      "surveillancePeriod": "Monitoring period",
+      "dataType": "Data type",
+      "timeResolution": "Time resolution",
+      "ensembleForecast": "Ensemble forecast",
+      "hourly": "Hourly",
+      "days": "days"
+    }
+  },
+  "navigation": {
+    "notifications": "Notifications",
+    "settings": "Critical threshold settings",
+    "refresh": "Manual refresh",
+    "logout": "Logout",
+    "refreshing": "Refreshing...",
+    "refresh_button": "Refresh",
+    "seeAllNotifications": "See all notifications"
+  },
+  "alerts": {
+    "levels": {
+      "none": "Normal",
+      "low": "Caution",
+      "medium": "Watch",
+      "high": "Alert",
+      "critical": "Critical"
+    },
+    "criticalAlert": "CRITICAL ALERT ACTIVE",
+    "dangerousConditions": "Dangerous weather conditions detected"
+  },
+  "realTimeWeather": {
+    "title": "Real-Time Weather Conditions",
+    "subtitle": "Overview of current conditions with color codes based on criticality levels",
+    "lastMeasurement": "Last measurement",
+    "parameters": {
+      "windSpeed": "Wind Speed",
+      "windGust": "Wind Gusts",
+      "waveHeight": "Wave Height",
+      "seaTemperature": "Sea Temperature",
+      "airTemperature": "Air Temperature",
+      "visibility": "Visibility",
+      "sunrise": "Sunrise",
+      "sunset": "Sunset",
+      "lightningRisk": "Lightning Risk",
+      "fogRisk": "Fog Risk",
+      "currents": "Currents",
+      "humidity": "Humidity",
+      "pressure": "Pressure"
+    },
+    "descriptions": {
+      "surface10m": "Surface (10m)",
+      "maxInstant": "Maximum instant",
+      "significantHeight": "Significant height",
+      "seaSurface": "Sea surface",
+      "surface2m": "Surface (2m)",
+      "horizontal": "Horizontal",
+      "localTime": "Local time",
+      "currentProbability": "Current probability",
+      "totalSpeed": "Total speed",
+      "relative2m": "Relative (2m)",
+      "atmospheric": "Atmospheric"
+    },
+    "riskLevels": {
+      "low": "Low",
+      "moderate": "Moderate",
+      "high": "High"
+    },
+    "criticality": {
+      "title": "Criticality Levels",
+      "low": "Low",
+      "moderate": "Moderate",
+      "high": "High",
+      "critical": "Critical",
+      "activeAlert": "Active alert"
+    }
+  },
+  "map": {
+    "title": "Offshore Platform Position",
+    "subtitle": "Real-time location with detailed weather data",
+    "interactiveMaps": "Interactive maps",
+    "loadingMap": "Loading map...",
+    "layers": {
+      "openStreetMap": "OpenStreetMap",
+      "satellite": "Satellite"
+    },
+    "popup": {
+      "title": "Marine Platform Alpha",
+      "type": "Offshore weather station",
+      "wind": "Wind",
+      "waves": "Waves",
+      "temperature": "Temperature",
+      "visibility": "Visibility",
+      "humidity": "Humidity",
+      "pressure": "Pressure",
+      "currents": "Currents",
+      "air": "Air",
+      "sea": "Sea",
+      "period": "Period",
+      "lastUpdate": "Last update"
+    },
+    "info": {
+      "position": "Position",
+      "controls": "Controls",
+      "data": "Data",
+      "useLayerSelector": "Use the layer selector at the top right",
+      "clickMarker": "Click on the marker for more details"
+    }
+  },
+  "charts": {
+    "sections": {
+      "windData": "Wind Data",
+      "waveData": "Wave Data",
+      "currentsAndTide": "Currents and Tide",
+      "waterLevel": "Water Level",
+      "ensembleForecast": "Ensemble Forecast - Wind"
+    },
+    "ensembleForecast": {
+      "title": "Ensemble Forecast - 50m Wind with Uncertainties",
+      "directionTitle": "Probable Wind Direction - Circle Diagrams (5 days)",
+      "meanEnsemble": "Ensemble mean (50m) ——",
+      "uncertainty5_95": "5%-95% uncertainty",
+      "uncertainty25_75": "25%-75% uncertainty",
+      "xAxisTitle": "Time (5 days) - Ensemble forecast",
+      "yAxisTitle": "Wind speed (kt)",
+      "legend": {
+        "mostLikely": "Most likely direction",
+        "probabilitySector": "5%-95% probability sector"
+      }
+    }
+  },
+  "chart": {
+    "timeUnit": "h",
+    "uncertainty5_95": "5%-95% uncertainty",
+    "uncertainty25_75": "25%-75% uncertainty",
+    "ensembleMean": "Ensemble mean (50m) ——",
+    "ensembleForecastTitle": "Ensemble Forecast - 50m Wind with Uncertainties",
+    "timeAxisLabel": "Time (5 days) - Ensemble forecast",
+    "windSpeedLabel": "Wind speed (kt)",
+    "windMean10m": "Wind mean 10m (kt) ——",
+    "windMean50m": "Wind mean 50m (kt) ——",
+    "windGust10m": "Wind gust 10m (kt) - - -",
+    "windGust50m": "Wind gust 50m (kt) - - -",
+    "windDirection": "Wind direction ——",
+    "waveHeight": "Wave height (m) ——",
+    "wavePeriod": "Wave period (s) ——",
+    "currentSpeed": "Current speed (kt) ——",
+    "currentDirection": "Current direction ——",
+    "waterLevel": "Water level (m) ——",
+    "timeHours": "Time (hours)",
+    "windSpeedKt": "Wind speed (kt)",
+    "directionDegrees": "Direction (°)",
+    "waveHeightM": "Wave height (m)",
+    "wavePeriodS": "Wave period (s)",
+    "currentSpeedKt": "Current speed (kt)",
+    "waterLevelM": "Water level (m)",
+    "significantHeight": "Significant height (Hs) ——",
+    "maxHeight": "Maximum height (Hmax) - - -",
+    "swellHeight": "Swell Hs ——",
+    "windWaveHeight": "Wind Wave Hs · · ·",
+    "peakPeriod": "Peak period (Tp) ——",
+    "meanPeriod": "Mean period (Tm) - - -",
+    "wavePeriodAxis": "Wave period (s)",
+    "waveHeightAxis": "Wave height (m)",
+    "waveTitle": "Waves - Heights and Periods (12h)",
+    "totalSpeed": "Total speed ——",
+    "residualComponent": "Residual component - - -",
+    "tidalComponent": "Tidal component ——",
+    "currentSpeedAxis": "Current speed (m/s)",
+    "currentTitle": "Marine Currents - Speeds and Directions (6h)",
+    "waterLevelTitle": "Water Level - Tidal Cycle (6h)",
+    "waterLevelAxis": "Water level (m)",
+    "highTide": "HIGH tide",
+    "lowTide": "LOW tide",
+    "noTidalExtremes": "No tidal extremes detected",
+    "tidalSummaryTitle": "Tidal Summary - Daily cycles",
+    "latDescription": "LAT (Lowest Astronomical Tide) = Lowest level of astronomical tides",
+    "normalCycleDescription": "Normal cycle: 2 high tides and 2 low tides per day"
+  },
+  "directions": {
+    "N": "N",
+    "NNE": "NNE",
+    "NE": "NE", 
+    "ENE": "ENE",
+    "E": "E",
+    "ESE": "ESE",
+    "SE": "SE",
+    "SSE": "SSE",
+    "S": "S",
+    "SSW": "SSW",
+    "SW": "SW",
+    "WSW": "WSW",
+    "W": "W",
+    "WNW": "WNW",
+    "NW": "NW",
+    "NNW": "NNW"
+  },
+  "locale": "en-US",
+  "settings": {
+    "title": "Alert Threshold Configuration",
+    "subtitle": "Configure threshold values and recommendations for each weather parameter",
+    "parameters": "Parameters",
+    "thresholds": "Threshold Values",
+    "recommendations": "Recommendations",
+    "criticalThreshold": "Critical threshold",
+    "enterRecommendation": "Enter recommendation...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "reset": "Reset",
+    "parameterLabels": {
+      "windSpeed": "Wind speed",
+      "windGust": "Wind gusts",
+      "waveHeight": "Wave height",
+      "visibility": "Visibility",
+      "currentSpeed": "Current speed",
+      "seaTemperature": "Sea temperature",
+      "airTemperature": "Air temperature",
+      "humidity": "Humidity",
+      "pressure": "Pressure"
+    },
+    "levels": {
+      "low": "Low",
+      "medium": "Moderate",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "defaultRecommendations": {
+      "windSpeed": {
+        "low": "Normal conditions - Safe navigation",
+        "medium": "Caution - Monitor conditions",
+        "high": "Increased vigilance - Limit outdoor activities",
+        "critical": "DANGER - Evacuation recommended"
+      },
+      "windGust": {
+        "low": "Moderate gusts - No restrictions",
+        "medium": "Notable gusts - Caution on decks",
+        "high": "Dangerous gusts - Avoid exposed areas",
+        "critical": "Extreme gusts - Mandatory confinement"
+      },
+      "waveHeight": {
+        "low": "Calm sea - All activities authorized",
+        "medium": "Rough sea - Caution during transfers",
+        "high": "Heavy sea - Suspend sensitive operations",
+        "critical": "Very heavy sea - Stop all activities"
+      },
+      "visibility": {
+        "low": "Excellent visibility - No restrictions",
+        "medium": "Reduced visibility - Increase watch",
+        "high": "Poor visibility - Assisted navigation only",
+        "critical": "Zero visibility - Stop navigation"
+      },
+      "currentSpeed": {
+        "low": "Weak currents - Normal navigation",
+        "medium": "Moderate currents - Adapt trajectory",
+        "high": "Strong currents - Extreme caution",
+        "critical": "Dangerous currents - Avoid maneuvers"
+      },
+      "seaTemperature": {
+        "low": "Normal temperature - No special precautions",
+        "medium": "Cold water - Protective equipment",
+        "high": "Very cold water - Limit exposure time",
+        "critical": "Icy water - Prohibition of water entry"
+      },
+      "airTemperature": {
+        "low": "Acceptable temperature - Monitor hydration",
+        "medium": "High heat - Frequent breaks",
+        "high": "Excessive heat - Rotational work",
+        "critical": "Heat wave - Stop outdoor work"
+      },
+      "humidity": {
+        "low": "Dry air - Risk of dehydration",
+        "medium": "Normal humidity - Acceptable comfort",
+        "high": "High humidity - Discomfort, reduce effort",
+        "critical": "Extreme humidity - Risk of heat stroke"
+      },
+      "pressure": {
+        "low": "Stable pressure - Favorable weather conditions",
+        "medium": "Pressure drop - Monitor evolution",
+        "high": "Strong drop - Storm likely",
+        "critical": "Collapse - Imminent cyclone"
+      }
+    }
+  },
+  "footer": {
+    "title": "Maritime Weather Dashboard - Simulated data for demonstration",
+    "autoUpdate": "Auto-update every 10 minutes"
+  }
+}

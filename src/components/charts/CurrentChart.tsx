@@ -1,0 +1,299 @@
+'use client';
+
+import React from 'react';
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend,
+  ChartOptions,
+} from 'chart.js';
+import annotationPlugin from 'chartjs-plugin-annotation';
+import { Line } from 'react-chartjs-2';
+import { CurrentData } from '@/types/weather';
+import { WeatherUtils } from '@/utils/weather';
+import { Navigation } from 'lucide-react';
+import { useTranslation } from '@/contexts/TranslationContext';
+import { generateDayAlternatingAnnotations } from '@/utils/chartAnnotations';
+
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend,
+  annotationPlugin
+);
+
+interface CurrentChartProps {
+  data: CurrentData[];
+  className?: string;
+}
+
+export const CurrentChart: React.FC<CurrentChartProps> = ({ data, className = '' }) => {
+  const { t } = useTranslation();
+  
+  const labels = data.map(item => {
+    const date = new Date(item.timestamp);
+    return date.toLocaleTimeString(t('locale') as string, { 
+      hour: '2-digit',
+      hour12: false
+    }).slice(0, 2); // Garder seulement l'heure (00, 06, 12, 18)
+  });
+
+  const chartData = {
+    labels,
+    datasets: [
+      {
+        label: t('chart.totalSpeed'),
+        data: data.map(item => item.totalSpeed),
+        borderColor: '#dc2626',
+        backgroundColor: '#dc2626',
+        borderWidth: 3,
+        pointRadius: 3,
+        yAxisID: 'y-ms',
+      },
+      {
+        label: t('chart.residualComponent'),
+        data: data.map(item => item.residualComponent),
+        borderColor: '#ef4444',
+        backgroundColor: '#ef4444',
+        borderWidth: 2,
+        borderDash: [6, 3],
+        pointRadius: 2,
+        yAxisID: 'y-ms',
+      },
+      {
+        label: t('chart.tidalComponent'),
+        data: data.map(item => item.tidalComponent),
+        borderColor: '#2563eb',
+        backgroundColor: '#2563eb',
+        borderWidth: 2,
+        pointRadius: 2,
+        yAxisID: 'y-ms',
+      },
+    ],
+  };
+
+  const options: ChartOptions<'line'> = {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: {
+      mode: 'index' as const,
+      intersect: false,
+    },
+    plugins: {
+      annotation: {
+        annotations: generateDayAlternatingAnnotations(data)
+      },
+      legend: {
+        position: 'top' as const,
+        labels: {
+          usePointStyle: false,
+          boxWidth: 40,
+          boxHeight: 3,
+          font: {
+            size: 12,
+          },
+          generateLabels: function(chart) {
+            const original = ChartJS.defaults.plugins.legend.labels.generateLabels;
+            const labels = original.call(this, chart);
+            
+            labels.forEach((label) => {
+              if (label.text?.includes('- - -')) {
+                label.lineDash = [6, 3];
+              }
+            });
+            
+            return labels;
+          }
+        }
+      },
+      title: {
+        display: true,
+        text: t('chart.currentTitle'),
+        font: {
+          size: 16,
+          weight: 'bold',
+        }
+      },
+      tooltip: {
+        callbacks: {
+          afterBody: (context) => {
+            if (context.length > 0) {
+              const dataIndex = context[0].dataIndex;
+              const currentData = data[dataIndex];
+              return [
+                `Direction: ${Math.round(currentData.currentDirection)}°`,
+                `Vitesse en kt: ${WeatherUtils.msToKnots(currentData.totalSpeed).toFixed(1)} kt`
+              ];
+            }
+            return [];
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        display: true,
+        title: {
+          display: true,
+          text: t('chart.timeHours'),
+          font: {
+            size: 12,
+            weight: 'bold',
+          }
+        },
+        ticks: {
+          font: {
+            size: 11,
+          },
+          callback: function(value, index) {
+            // Afficher seulement les heures 00, 06, 12, 18 (pas de temps de 6h)
+            const label = labels[index];
+            if (label) {
+              const hour = label.slice(0, 2); // Extraire les 2 premiers caractères (l'heure)
+              if (['00', '06', '12', '18'].includes(hour)) {
+                return label;
+              }
+            }
+            return '';
+          }
+        }
+      },
+      'y-ms': {
+        type: 'linear' as const,
+        display: true,
+        position: 'left' as const,
+        title: {
+          display: true,
+          text: t('chart.currentSpeedAxis'),
+          font: {
+            size: 12,
+            weight: 'bold',
+          }
+        },
+        grid: {
+          drawOnChartArea: true,
+        },
+        ticks: {
+          font: {
+            size: 11,
+          }
+        }
+      },
+      'y-kt': {
+        type: 'linear' as const,
+        display: true,
+        position: 'right' as const,
+        title: {
+          display: true,
+          text: 'Vitesse du courant (kt)',
+          font: {
+            size: 12,
+            weight: 'bold',
+          }
+        },
+        grid: {
+          drawOnChartArea: false,
+        },
+        ticks: {
+          callback: function(value) {
+            return WeatherUtils.msToKnots(Number(value)).toFixed(1);
+          },
+          font: {
+            size: 11,
+          }
+        }
+      },
+    },
+  };
+
+  // Composant pour l'orientation des courants
+  const CurrentDirectionArrows = () => {
+    return (
+      <div className="mt-6 p-4 bg-blue-50 rounded-lg">
+        <h4 className="text-sm font-semibold mb-3 text-center text-blue-800">
+          Direction du Courant (5 jours)
+        </h4>
+        <div className="grid grid-cols-4 md:grid-cols-10 lg:grid-cols-20 gap-2">
+          {data.map((item, index) => {
+            const date = new Date(item.timestamp);
+            const speed = item.totalSpeed;
+            
+            // Couleur basée sur la vitesse du courant
+            const getSpeedColor = (speed: number) => {
+              if (speed < 0.3) return 'text-green-600 border-green-400 bg-green-50';
+              if (speed < 0.6) return 'text-yellow-600 border-yellow-400 bg-yellow-50';
+              if (speed < 1.0) return 'text-orange-600 border-orange-400 bg-orange-50';
+              return 'text-red-600 border-red-400 bg-red-50';
+            };
+            
+            return (
+              <div key={index} className="flex flex-col items-center">
+                <div className="text-xs text-gray-600 mb-1">
+                  {date.getDate()}/{date.getMonth() + 1}
+                </div>
+                <div className="text-xs text-gray-500 mb-2">
+                  {String(date.getHours()).padStart(2, '0')}h
+                </div>
+                <div 
+                  className={`relative w-8 h-8 rounded-full border-2 flex items-center justify-center transition-all hover:scale-110 ${getSpeedColor(speed)}`}
+                  title={`Direction: ${Math.round(item.currentDirection)}° - Vitesse: ${speed.toFixed(2)} m/s`}
+                >
+                  <Navigation 
+                    className="w-4 h-4"
+                    style={{
+                      transform: `rotate(${item.currentDirection}deg)`,
+                    }}
+                  />
+                </div>
+                <div className="text-xs mt-1 text-gray-700 text-center">
+                  <div>{Math.round(item.currentDirection)}°</div>
+                  <div className="font-medium">{speed.toFixed(2)} m/s</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        
+        {/* Légende des couleurs */}
+        <div className="mt-4 flex justify-center">
+          <div className="flex flex-wrap gap-4 text-xs">
+            <div className="flex items-center gap-1">
+              <div className="w-3 h-3 rounded-full bg-green-200 border border-green-400"></div>
+              <span>Faible (&lt; 0.3 m/s)</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <div className="w-3 h-3 rounded-full bg-yellow-200 border border-yellow-400"></div>
+              <span>Modéré (0.3-0.6 m/s)</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <div className="w-3 h-3 rounded-full bg-orange-200 border border-orange-400"></div>
+              <span>Fort (0.6-1.0 m/s)</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <div className="w-3 h-3 rounded-full bg-red-200 border border-red-400"></div>
+              <span>Très fort (&gt; 1.0 m/s)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className={`bg-white rounded-lg shadow-lg p-6 ${className}`}>
+      <div className="h-[500px] w-full">
+        <Line data={chartData} options={options} />
+      </div>
+      <CurrentDirectionArrows />
+    </div>
+  );
+};
