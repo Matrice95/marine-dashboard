@@ -2,7 +2,15 @@
  * Utilitaire pour générer des annotations de fond alternées par jour sur les graphiques
  */
 export const generateDayAlternatingAnnotations = (data: Array<{ timestamp: string }>) => {
-  const annotations: any = {};
+  const annotations: Record<string, {
+    type: 'box';
+    xMin: number;
+    xMax: number;
+    backgroundColor: string;
+    borderColor: string;
+    borderWidth: number;
+    drawTime: 'beforeDatasetsDraw';
+  }> = {};
   
   if (!data || data.length === 0) return annotations;
   
