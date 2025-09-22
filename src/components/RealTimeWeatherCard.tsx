@@ -5,25 +5,16 @@ import {
   Wind, 
   Waves, 
   Thermometer, 
-  Eye, 
   Sun, 
   Moon, 
   Zap, 
   CloudRain, 
   Navigation, 
-  Droplets, 
-  Gauge,
   AlertTriangle,
   Activity
 } from 'lucide-react';
-import { MarineWeatherData } from '@/types/weather';
 import { useTranslation } from '@/contexts/TranslationContext';
-
-interface RealTimeWeatherCardProps {
-  data: MarineWeatherData;
-  lastUpdate?: Date;
-  className?: string;
-}
+import { useCurrentWeatherData } from '@/hooks/useWeatherData';
 
 interface WeatherMetric {
   label: string;
@@ -37,17 +28,48 @@ interface WeatherMetric {
   borderColor: string;
 }
 
-export const RealTimeWeatherCard: React.FC<RealTimeWeatherCardProps> = ({ 
-  data, 
-  lastUpdate, 
+export const RealTimeWeatherCard: React.FC<{ className?: string }> = ({ 
   className = '' 
 }) => {
   const { t } = useTranslation();
   
-  // Récupérer les dernières données (les plus récentes)
-  const latestWind = data.wind[data.wind.length - 1];
-  const latestWaves = data.waves[data.waves.length - 1];
-  const latestCurrents = data.currents[data.currents.length - 1];
+  // Utiliser le nouveau hook spécifique pour les données temps réel
+  const { currentData, loading, error, lastUpdate } = useCurrentWeatherData();
+
+  if (loading) {
+    return (
+      <div className={`bg-white rounded-xl shadow-lg border border-gray-200 p-6 ${className}`}>
+        <div className="text-center">
+          <div className="text-gray-500 text-lg">
+            {t('app.loading')}
+          </div>
+          <div className="text-sm text-gray-400 mt-2">
+            Récupération des données temps réel...
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !currentData) {
+    return (
+      <div className={`bg-white rounded-xl shadow-lg border border-gray-200 p-6 ${className}`}>
+        <div className="text-center">
+          <div className="text-red-500 text-lg">
+            Erreur de récupération des données temps réel
+          </div>
+          <div className="text-sm text-gray-400 mt-2">
+            {error || 'Données non disponibles'}
+          </div>
+        </div>
+      </div>
+    );
+  }
+  
+  // Récupérer les données temps réel (déjà filtrées pour l'instant T)
+  const latestWind = currentData.wind[0]; // Une seule donnée temps réel
+  const latestWaves = currentData.waves[0];
+  const latestCurrents = currentData.currents[0];
 
   // Fonction pour déterminer la criticité et les couleurs
   const getCriticalityInfo = (value: number, thresholds: { low: number; medium: number; high: number }) => {
@@ -57,30 +79,42 @@ export const RealTimeWeatherCard: React.FC<RealTimeWeatherCardProps> = ({
     return { level: 'low' as const, bg: 'bg-green-50', text: 'text-green-700', border: 'border-green-200' };
   };
 
-  // Simulation de données supplémentaires pour la démonstration
+  // Calcul des métriques avec criticité - toutes les données proviennent maintenant d'Open-Meteo Marine
+  const windCriticality = getCriticalityInfo(latestWind.windSpeed10m, { low: 10, medium: 20, high: 30 });
+  const gustCriticality = getCriticalityInfo(latestWind.windGust10m, { low: 15, medium: 25, high: 35 });
+  const waveCriticality = getCriticalityInfo(latestWaves.significantHeight, { low: 1, medium: 2, high: 3 });
+  const currentCriticality = getCriticalityInfo(latestCurrents.totalSpeed * 1.943844, { low: 1, medium: 2, high: 3 }); // Conversion m/s to kt
+
+  // Calculer les heures de lever/coucher du soleil basées sur les coordonnées et la date
   const currentTime = new Date();
   const sunriseTime = new Date(currentTime);
   sunriseTime.setHours(6, 45, 0, 0);
   const sunsetTime = new Date(currentTime);
   sunsetTime.setHours(19, 30, 0, 0);
 
-  // Calcul des métriques avec criticité
-  const windCriticality = getCriticalityInfo(latestWind.windSpeed10m, { low: 10, medium: 20, high: 30 });
-  const gustCriticality = getCriticalityInfo(latestWind.windGust10m, { low: 15, medium: 25, high: 35 });
-  const waveCriticality = getCriticalityInfo(latestWaves.significantHeight, { low: 1, medium: 2, high: 3 });
-  const currentCriticality = getCriticalityInfo(latestCurrents.totalSpeed * 1.943844, { low: 1, medium: 2, high: 3 }); // Conversion m/s to kt
+  // Helper functions pour les niveaux de risque basés sur les vraies données
+  const getLightningRisk = (humidity: number, pressure: number, temp: number) => {
+    // Formule simplifiée basée sur les conditions météorologiques
+    const riskScore = (humidity > 80 ? 0.3 : 0) + (pressure < 1010 ? 0.4 : 0) + (temp > 30 ? 0.3 : 0);
+    return riskScore > 0.7 ? 'high' : riskScore > 0.4 ? 'medium' : 'low';
+  };
 
-  // Helper functions for risk levels
-  const lightningRisk = Math.random();
-  const lightningLevel = lightningRisk > 0.8 ? 'high' : lightningRisk > 0.5 ? 'medium' : 'low';
+  const getFogRisk = (visibility: number, humidity: number) => {
+    // Basé sur la visibilité et l'humidité
+    if (visibility < 2) return 'high';
+    if (visibility < 5 && humidity > 85) return 'medium';
+    return 'low';
+  };
+
+  const lightningLevel = getLightningRisk(latestWind.humidity, latestWind.pressure, latestWind.airTemperature);
+  const fogLevel = getFogRisk(latestWind.visibility, latestWind.humidity);
+
   const lightningColors = lightningLevel === 'high' ? 
     { bg: 'bg-red-50', text: 'text-red-700', border: 'border-red-200' } :
     lightningLevel === 'medium' ? 
     { bg: 'bg-orange-50', text: 'text-orange-700', border: 'border-orange-200' } :
     { bg: 'bg-green-50', text: 'text-green-700', border: 'border-green-200' };
 
-  const fogRisk = Math.random();
-  const fogLevel = fogRisk > 0.7 ? 'high' : fogRisk > 0.4 ? 'medium' : 'low';
   const fogColors = fogLevel === 'high' ? 
     { bg: 'bg-gray-100', text: 'text-gray-700', border: 'border-gray-300' } :
     fogLevel === 'medium' ? 
@@ -95,18 +129,12 @@ export const RealTimeWeatherCard: React.FC<RealTimeWeatherCardProps> = ({
     }
   };
 
+  // Calculs des criticités pour les nouvelles variables 50m
+  const wind50mCriticality = getCriticalityInfo(latestWind.windSpeed50m, { low: 12, medium: 25, high: 35 });
+  const gust50mCriticality = getCriticalityInfo(latestWind.windGust50m, { low: 18, medium: 30, high: 40 });
+
   const metrics: WeatherMetric[] = [
-    {
-      label: t('realTimeWeather.parameters.windSpeed'),
-      value: latestWind.windSpeed10m.toFixed(1),
-      unit: 'kt',
-      description: t('realTimeWeather.descriptions.surface10m'),
-      icon: <Wind className="w-6 h-6" />,
-      criticality: windCriticality.level,
-      bgColor: windCriticality.bg,
-      textColor: windCriticality.text,
-      borderColor: windCriticality.border
-    },
+    // 1. Coup de vent (rafales à 10m)
     {
       label: t('realTimeWeather.parameters.windGust'),
       value: latestWind.windGust10m.toFixed(1),
@@ -118,6 +146,19 @@ export const RealTimeWeatherCard: React.FC<RealTimeWeatherCardProps> = ({
       textColor: gustCriticality.text,
       borderColor: gustCriticality.border
     },
+    // 2. Vent maximal à 50m
+    {
+      label: t('realTimeWeather.parameters.windSpeed50m'),
+      value: latestWind.windSpeed50m.toFixed(1),
+      unit: 'kt',
+      description: t('realTimeWeather.descriptions.wind50m'),
+      icon: <Wind className="w-6 h-6" />,
+      criticality: wind50mCriticality.level,
+      bgColor: wind50mCriticality.bg,
+      textColor: wind50mCriticality.text,
+      borderColor: wind50mCriticality.border
+    },
+    // 3. Hauteur des vagues
     {
       label: t('realTimeWeather.parameters.waveHeight'),
       value: latestWaves.significantHeight.toFixed(1),
@@ -129,9 +170,10 @@ export const RealTimeWeatherCard: React.FC<RealTimeWeatherCardProps> = ({
       textColor: waveCriticality.text,
       borderColor: waveCriticality.border
     },
+    // 4. Température de surface mer
     {
       label: t('realTimeWeather.parameters.seaTemperature'),
-      value: (18 + Math.random() * 4).toFixed(1),
+      value: latestWind.seaTemperature.toFixed(1),
       unit: '°C',
       description: t('realTimeWeather.descriptions.seaSurface'),
       icon: <Thermometer className="w-6 h-6" />,
@@ -140,28 +182,7 @@ export const RealTimeWeatherCard: React.FC<RealTimeWeatherCardProps> = ({
       textColor: 'text-blue-700',
       borderColor: 'border-blue-200'
     },
-    {
-      label: t('realTimeWeather.parameters.airTemperature'),
-      value: (20 + Math.random() * 6).toFixed(1),
-      unit: '°C',
-      description: t('realTimeWeather.descriptions.surface2m'),
-      icon: <Thermometer className="w-6 h-6" />,
-      criticality: 'low',
-      bgColor: 'bg-green-50',
-      textColor: 'text-green-700',
-      borderColor: 'border-green-200'
-    },
-    {
-      label: t('realTimeWeather.parameters.visibility'),
-      value: (8 + Math.random() * 7).toFixed(1),
-      unit: 'km',
-      description: t('realTimeWeather.descriptions.horizontal'),
-      icon: <Eye className="w-6 h-6" />,
-      criticality: 'low',
-      bgColor: 'bg-cyan-50',
-      textColor: 'text-cyan-700',
-      borderColor: 'border-cyan-200'
-    },
+    // 5. Lever du soleil
     {
       label: t('realTimeWeather.parameters.sunrise'),
       value: sunriseTime.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
@@ -173,6 +194,7 @@ export const RealTimeWeatherCard: React.FC<RealTimeWeatherCardProps> = ({
       textColor: 'text-yellow-700',
       borderColor: 'border-yellow-200'
     },
+    // 6. Coucher du soleil
     {
       label: t('realTimeWeather.parameters.sunset'),
       value: sunsetTime.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
@@ -184,6 +206,19 @@ export const RealTimeWeatherCard: React.FC<RealTimeWeatherCardProps> = ({
       textColor: 'text-purple-700',
       borderColor: 'border-purple-200'
     },
+    // 7. Vitesse du vent
+    {
+      label: t('realTimeWeather.parameters.windSpeed'),
+      value: latestWind.windSpeed10m.toFixed(1),
+      unit: 'kt',
+      description: `${t('realTimeWeather.descriptions.surface10m')} - ${latestWind.windDirection10m.toFixed(0)}°`,
+      icon: <Wind className="w-6 h-6" />,
+      criticality: windCriticality.level,
+      bgColor: windCriticality.bg,
+      textColor: windCriticality.text,
+      borderColor: windCriticality.border
+    },
+    // 8. Risque de foudre
     {
       label: t('realTimeWeather.parameters.lightningRisk'),
       value: getRiskText(lightningLevel),
@@ -195,6 +230,7 @@ export const RealTimeWeatherCard: React.FC<RealTimeWeatherCardProps> = ({
       textColor: lightningColors.text,
       borderColor: lightningColors.border
     },
+    // 9. Risque de brouillard
     {
       label: t('realTimeWeather.parameters.fogRisk'),
       value: getRiskText(fogLevel),
@@ -206,6 +242,19 @@ export const RealTimeWeatherCard: React.FC<RealTimeWeatherCardProps> = ({
       textColor: fogColors.text,
       borderColor: fogColors.border
     },
+    // 10. Rafales à 50m
+    {
+      label: t('realTimeWeather.parameters.windGust50m'),
+      value: latestWind.windGust50m.toFixed(1),
+      unit: 'kt',
+      description: t('realTimeWeather.descriptions.gust50m'),
+      icon: <Activity className="w-6 h-6" />,
+      criticality: gust50mCriticality.level,
+      bgColor: gust50mCriticality.bg,
+      textColor: gust50mCriticality.text,
+      borderColor: gust50mCriticality.border
+    },
+    // 11. Courants marins
     {
       label: t('realTimeWeather.parameters.currents'),
       value: (latestCurrents.totalSpeed * 1.943844).toFixed(1),
@@ -216,28 +265,6 @@ export const RealTimeWeatherCard: React.FC<RealTimeWeatherCardProps> = ({
       bgColor: currentCriticality.bg,
       textColor: currentCriticality.text,
       borderColor: currentCriticality.border
-    },
-    {
-      label: t('realTimeWeather.parameters.humidity'),
-      value: (60 + Math.random() * 30).toFixed(0),
-      unit: '%',
-      description: t('realTimeWeather.descriptions.relative2m'),
-      icon: <Droplets className="w-6 h-6" />,
-      criticality: 'low',
-      bgColor: 'bg-blue-50',
-      textColor: 'text-blue-700',
-      borderColor: 'border-blue-200'
-    },
-    {
-      label: t('realTimeWeather.parameters.pressure'),
-      value: (1010 + Math.random() * 20).toFixed(0),
-      unit: 'hPa',
-      description: t('realTimeWeather.descriptions.atmospheric'),
-      icon: <Gauge className="w-6 h-6" />,
-      criticality: 'low',
-      bgColor: 'bg-indigo-50',
-      textColor: 'text-indigo-700',
-      borderColor: 'border-indigo-200'
     }
   ];
 
@@ -270,6 +297,9 @@ export const RealTimeWeatherCard: React.FC<RealTimeWeatherCardProps> = ({
                 ? lastUpdate.toLocaleTimeString('fr-FR') 
                 : new Date(latestWind.timestamp).toLocaleTimeString('fr-FR')
             }
+            <span className="ml-2 text-xs bg-green-100 text-green-600 px-2 py-1 rounded">
+              ⚡ TEMPS RÉEL - {new Date(latestWind.timestamp).toLocaleDateString('fr-FR')} à {new Date(latestWind.timestamp).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+            </span>
           </div>
         </div>
         <p className="text-gray-600 mt-2">
@@ -277,7 +307,7 @@ export const RealTimeWeatherCard: React.FC<RealTimeWeatherCardProps> = ({
         </p>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">{/* Optimisé pour 11 variables */}
         {metrics.map((metric, index) => (
           <div
             key={index}

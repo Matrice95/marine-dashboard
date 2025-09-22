@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { fetchAllWeatherData, transformOpenMeteoData } from '@/services/openMeteoApi';
+import { fetchAllWeatherData, transformCombinedData, transformToLegacyFormat } from '@/services/openMeteoApi';
 
 // Disable TypeScript checks for this verification page
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -20,11 +20,9 @@ export default function DataVerificationPage() {
       // 1. Récupérer les données brutes des APIs
       const rawData = await fetchAllWeatherData();
       
-      // 2. Transformer les données
-      const transformedData = transformOpenMeteoData({
-        marine: rawData.marine,
-        weather: rawData.weather
-      });
+      // 2. Transformer les données avec la nouvelle structure
+      const combinedData = transformCombinedData(rawData.marine, rawData.weather);
+      const transformedData = transformToLegacyFormat(combinedData);
 
       // 3. Analyser chaque section
       const verification = {
@@ -57,7 +55,7 @@ export default function DataVerificationPage() {
             windGust10m: transformedData.wind[0]?.windGust10m,
             windGust50m: transformedData.wind[0]?.windGust50m
           },
-          hasRealWind50m: transformedData.wind.filter(d => d.windSpeed50m > 0).length,
+          hasRealWind50m: transformedData.wind.filter((d: any) => d.windSpeed50m > 0).length,
           verified: !!(transformedData.wind[0]?.windSpeed10m && transformedData.wind[0]?.windDirection10m)
         },
 
@@ -85,13 +83,12 @@ export default function DataVerificationPage() {
           dataPoints: transformedData.currents.length,
           firstEntry: {
             timestamp: transformedData.currents[0]?.timestamp,
-            currentSpeed: transformedData.currents[0]?.currentSpeed,
-            currentDirection: transformedData.currents[0]?.currentDirection,
             totalSpeed: transformedData.currents[0]?.totalSpeed,
+            currentDirection: transformedData.currents[0]?.currentDirection,
             tidalComponent: transformedData.currents[0]?.tidalComponent,
             residualComponent: transformedData.currents[0]?.residualComponent
           },
-          verified: !!(transformedData.currents[0]?.currentSpeed !== undefined && transformedData.currents[0]?.currentDirection !== undefined)
+          verified: !!(transformedData.currents[0]?.totalSpeed !== undefined && transformedData.currents[0]?.currentDirection !== undefined)
         },
 
         // Niveau d'eau
@@ -109,18 +106,17 @@ export default function DataVerificationPage() {
 
         // Ensemble forecast - vent
         ensembleForecast: {
-          source: "Météo-France API avec simulation d'incertitudes",
+          source: "Open-Meteo Marine API avec données temps réel",
           dataPoints: transformedData.ensemble.length,
           firstEntry: {
             timestamp: transformedData.ensemble[0]?.timestamp,
-            windSpeed10mMean: transformedData.ensemble[0]?.windSpeed10mMean,
             windSpeed50mMean: transformedData.ensemble[0]?.windSpeed50mMean,
             windDirectionMean: transformedData.ensemble[0]?.windDirectionMean,
             uncertainty5_95: transformedData.ensemble[0]?.uncertainty5_95,
             uncertainty25_75: transformedData.ensemble[0]?.uncertainty25_75,
             windDirectionUncertainty: transformedData.ensemble[0]?.windDirectionUncertainty
           },
-          verified: !!(transformedData.ensemble[0]?.windSpeed10mMean !== undefined && transformedData.ensemble[0]?.windDirectionMean !== undefined)
+          verified: !!(transformedData.ensemble[0]?.windSpeed50mMean !== undefined && transformedData.ensemble[0]?.windDirectionMean !== undefined)
         },
 
         // Sources API vérifiées
@@ -132,8 +128,8 @@ export default function DataVerificationPage() {
           },
           weatherAPI: {
             url: "https://api.open-meteo.com/v1/meteofrance", 
-            parameters: Object.keys(rawData.weather.hourly),
-            dataCount: rawData.weather.hourly.time.length
+            parameters: Object.keys(rawData.marine.hourly),
+            dataCount: rawData.marine.hourly.time.length
           }
         }
       };
@@ -247,7 +243,7 @@ export default function DataVerificationPage() {
                   <p className="text-sm mb-2"><strong>Points de données:</strong> {verificationResults.currentData.dataPoints}</p>
                   <div className="text-xs bg-white p-2 rounded">
                     <strong>Premier échantillon:</strong><br/>
-                    Vitesse courant: {verificationResults.currentData.firstEntry.currentSpeed}m/s<br/>
+                    Vitesse totale: {verificationResults.currentData.firstEntry.totalSpeed}m/s<br/>
                     Direction: {verificationResults.currentData.firstEntry.currentDirection}°<br/>
                     Composante tidale: {verificationResults.currentData.firstEntry.tidalComponent}m/s<br/>
                     Composante résiduelle: {verificationResults.currentData.firstEntry.residualComponent}m/s
@@ -278,8 +274,7 @@ export default function DataVerificationPage() {
                   <p className="text-sm mb-2"><strong>Points de données:</strong> {verificationResults.ensembleForecast.dataPoints}</p>
                   <div className="text-xs bg-white p-2 rounded">
                     <strong>Premier échantillon:</strong><br/>
-                    Vent moyen 10m: {verificationResults.ensembleForecast.firstEntry.windSpeed10mMean}kt<br/>
-                    Vent moyen 50m: {verificationResults.ensembleForecast.firstEntry.windSpeed50mMean}kt<br/>
+                    Vent 50m moyen: {verificationResults.ensembleForecast.firstEntry.windSpeed50mMean}kt<br/>
                     Direction probable: {verificationResults.ensembleForecast.firstEntry.windDirectionMean}°<br/>
                     Incertitude 5-95%: [{verificationResults.ensembleForecast.firstEntry.uncertainty5_95?.[0]?.toFixed(1)}, {verificationResults.ensembleForecast.firstEntry.uncertainty5_95?.[1]?.toFixed(1)}]
                   </div>

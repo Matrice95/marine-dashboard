@@ -73,15 +73,6 @@ export const OffshoreMap: React.FC<OffshoreMapProps> = ({ data, className = '' }
   const latestWaves = data.waves[data.waves.length - 1];
   const latestCurrents = data.currents[data.currents.length - 1];
 
-  // Données simulées supplémentaires
-  const additionalData = {
-    seaTemperature: (18 + Math.random() * 4).toFixed(1),
-    airTemperature: (20 + Math.random() * 6).toFixed(1),
-    visibility: (8 + Math.random() * 7).toFixed(1),
-    humidity: (60 + Math.random() * 30).toFixed(0),
-    pressure: (1010 + Math.random() * 20).toFixed(0)
-  };
-
   useEffect(() => {
     // Charger Leaflet côté client uniquement
     if (typeof window !== 'undefined') {
@@ -269,10 +260,10 @@ export const OffshoreMap: React.FC<OffshoreMapProps> = ({ data, className = '' }
                         <div>
                           <div className="text-sm font-medium">{t('map.popup.temperature')}</div>
                           <div className="text-xs text-gray-600">
-                            {t('map.popup.air')}: {additionalData.airTemperature}°C
+                            {t('map.popup.air')}: {latestWind.airTemperature.toFixed(1)}°C
                           </div>
                           <div className="text-xs text-gray-500">
-                            {t('map.popup.sea')}: {additionalData.seaTemperature}°C
+                            {t('map.popup.sea')}: {latestWind.seaTemperature.toFixed(1)}°C
                           </div>
                         </div>
                       </div>
@@ -284,7 +275,7 @@ export const OffshoreMap: React.FC<OffshoreMapProps> = ({ data, className = '' }
                         <div>
                           <div className="text-sm font-medium">{t('map.popup.visibility')}</div>
                           <div className="text-xs text-gray-600">
-                            {additionalData.visibility} km
+                            {latestWind.visibility.toFixed(1)} km
                           </div>
                         </div>
                       </div>
@@ -294,7 +285,7 @@ export const OffshoreMap: React.FC<OffshoreMapProps> = ({ data, className = '' }
                         <div>
                           <div className="text-sm font-medium">{t('map.popup.humidity')}</div>
                           <div className="text-xs text-gray-600">
-                            {additionalData.humidity}%
+                            {latestWind.humidity.toFixed(0)}%
                           </div>
                         </div>
                       </div>
@@ -304,7 +295,7 @@ export const OffshoreMap: React.FC<OffshoreMapProps> = ({ data, className = '' }
                         <div>
                           <div className="text-sm font-medium">{t('map.popup.pressure')}</div>
                           <div className="text-xs text-gray-600">
-                            {additionalData.pressure} hPa
+                            {latestWind.pressure.toFixed(0)} hPa
                           </div>
                         </div>
                       </div>

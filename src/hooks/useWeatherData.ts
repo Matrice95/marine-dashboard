@@ -1,10 +1,11 @@
 /**
- * Hook React pour récupérer et gérer les données météorologiques marines depuis Open-Meteo
+ * Hook React pour récupérer et gérer les données météorologiques marines avec fallback hiérarchique
+ * Priorité : Open-Meteo Marine → NOAA → Météo-France via Open-Meteo
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { WeatherDataState, ApiError } from '@/types/weather';
-import { fetchAllWeatherData, transformOpenMeteoData, testApiConnection } from '@/services/openMeteoApi';
+import { WeatherDataState, ApiError, MarineWeatherData } from '@/types/weather';
+import { fetchAllWeatherData, transformCombinedData, transformToLegacyFormat, fetchCurrentWeatherData } from '@/services/openMeteoApi';
 
 interface UseWeatherDataOptions {
   refreshInterval?: number; // Intervalle de rafraîchissement en millisecondes (défaut: 10 minutes)
@@ -51,42 +52,25 @@ export function useWeatherData(options: UseWeatherDataOptions = {}) {
         setState((prev: WeatherDataState) => ({ ...prev, loading: true, error: null }));
       }
 
-      console.log('🌊 Récupération des données Open-Meteo...', {
+      console.log('🌊 Récupération des données avec fallback hiérarchique...', {
         isRetry,
         retryCount: retryCountRef.current,
         timestamp: new Date().toISOString(),
         forceRefresh: !isRetry
       });
 
-      // Test de connectivité avant la récupération complète
-      const isConnected = await testApiConnection();
-      if (!isConnected) {
-        throw new Error('Impossible de se connecter à l\'API Open-Meteo');
-      }
-
       const rawData = await fetchAllWeatherData();
       console.log('📦 Données brutes reçues:', {
         hasMarine: !!rawData.marine,
         hasWeather: !!rawData.weather,
         marineTimeLength: rawData.marine?.hourly?.time?.length || 0,
-        weatherTimeLength: rawData.weather?.hourly?.time?.length || 0,
-        rawDataStructure: {
-          marineKeys: rawData.marine ? Object.keys(rawData.marine) : null,
-          weatherKeys: rawData.weather ? Object.keys(rawData.weather) : null
-        }
+        weatherTimeLength: rawData.weather?.hourly?.time?.length || 0
       });
       
-      console.log('🔄 Appel transformOpenMeteoData avec:', {
-        marine: !!rawData.marine,
-        weather: !!rawData.weather,
-        marineType: typeof rawData.marine,
-        weatherType: typeof rawData.weather
-      });
+      console.log('🔄 Transformation des données combinées...');
       
-      const transformedData = transformOpenMeteoData({
-        marine: rawData.marine,
-        weather: rawData.weather
-      });
+      const combinedData = transformCombinedData(rawData.marine, rawData.weather);
+      const transformedData = transformToLegacyFormat(combinedData);
 
       // Vérification de la validité des données
       if (!transformedData.wind || transformedData.wind.length === 0) {
@@ -102,12 +86,13 @@ export function useWeatherData(options: UseWeatherDataOptions = {}) {
 
       retryCountRef.current = 0; // Reset retry counter on success
       
-      console.log('✅ Données Open-Meteo récupérées avec succès', {
+      console.log('✅ Données récupérées avec succès via fallback hiérarchique', {
         windDataPoints: transformedData.wind.length,
         waveDataPoints: transformedData.waves.length,
         currentDataPoints: transformedData.currents.length,
         ensembleDataPoints: transformedData.ensemble.length,
         waterLevelDataPoints: transformedData.waterLevel.length,
+        hasAtmosphericData: !!rawData.weather,
         firstTimestamp: transformedData.wind[0]?.timestamp,
         lastTimestamp: transformedData.wind[transformedData.wind.length - 1]?.timestamp
       });
@@ -125,9 +110,7 @@ export function useWeatherData(options: UseWeatherDataOptions = {}) {
         timestamp: new Date()
       };
 
-      console.error('❌ Erreur lors de la récupération des données Open-Meteo:', apiError);
-
-      retryCountRef.current++;
+        console.error('❌ Erreur lors de la récupération des données avec fallback hiérarchique:', apiError);      retryCountRef.current++;
 
       if (retryCountRef.current < opts.retryAttempts!) {
         const delaySeconds = opts.retryDelay! / 1000;
@@ -170,7 +153,7 @@ export function useWeatherData(options: UseWeatherDataOptions = {}) {
    * Initialisation et gestion des intervalles
    */
   useEffect(() => {
-    console.log('🚀 Initialisation du hook useWeatherData', {
+    console.log('🚀 Initialisation du hook useWeatherData avec fallback hiérarchique', {
       refreshInterval: opts.refreshInterval,
       enableAutoRefresh: opts.enableAutoRefresh,
       retryAttempts: opts.retryAttempts
@@ -184,7 +167,7 @@ export function useWeatherData(options: UseWeatherDataOptions = {}) {
       console.log(`⏰ Configuration du rafraîchissement automatique: ${opts.refreshInterval / 60000} minutes`);
       
       refreshIntervalRef.current = setInterval(() => {
-        console.log('🔄 Rafraîchissement automatique des données Open-Meteo...');
+        console.log('🔄 Rafraîchissement automatique des données avec fallback hiérarchique...');
         fetchData();
       }, opts.refreshInterval);
     }
@@ -253,9 +236,121 @@ export function useWeatherData(options: UseWeatherDataOptions = {}) {
 }
 
 /**
- * Hook simplifié pour récupérer uniquement les données actuelles
+ * Hook simplifié pour récupérer UNIQUEMENT les données temps réel (instant T)
+ * SÉPARÉ des données de graphiques
  */
 export function useCurrentWeatherData() {
+  const [state, setState] = useState<{
+    currentData: MarineWeatherData | null;
+    loading: boolean;
+    error: string | null;
+    lastUpdate: Date | null;
+  }>({
+    currentData: null,
+    loading: true,
+    error: null,
+    lastUpdate: null
+  });
+
+  const fetchCurrentData = useCallback(async () => {
+    try {
+      setState(prev => ({ ...prev, loading: true, error: null }));
+      
+      console.log('🔴 TEMPS RÉEL: Récupération des données actuelles...');
+      const result = await fetchCurrentWeatherData();
+      
+      if (result.error || !result.currentData) {
+        throw new Error(result.error || 'Pas de données temps réel');
+      }
+      
+      // Transformer en format legacy pour compatibilité
+      const currentData = {
+        wind: [{
+          timestamp: result.currentData.time,
+          windSpeed10m: result.currentData.windSpeed10m,
+          windGust10m: result.currentData.windGust10m,
+          windSpeed50m: result.currentData.windSpeed50m,
+          windGust50m: result.currentData.windGust50m,
+          windDirection: result.currentData.windDirection,
+          windDirection10m: result.currentData.windDirection10m,
+          windDirection50m: result.currentData.windDirection50m,
+          airTemperature: result.currentData.airTemperature,
+          seaTemperature: result.currentData.seaSurfaceTemperature,
+          humidity: result.currentData.humidity,
+          pressure: result.currentData.pressure,
+          visibility: result.currentData.visibility
+        }],
+        waves: [{
+          timestamp: result.currentData.time,
+          significantHeight: result.currentData.waveHeight,
+          maxHeight: result.currentData.waveHeight * 1.8,
+          swellHeight: result.currentData.swellWaveHeight,
+          windWaveHeight: result.currentData.windWaveHeight,
+          waveDirection: result.currentData.waveDirection,
+          wavePeriod: result.currentData.wavePeriod,
+          windWaveDirection: result.currentData.windWaveDirection,
+          windWavePeriod: result.currentData.windWavePeriod,
+          swellDirection: result.currentData.swellWaveDirection,
+          swellPeriod: result.currentData.swellWavePeriod
+        }],
+        currents: [{
+          timestamp: result.currentData.time,
+          totalSpeed: result.currentData.oceanCurrentVelocity,
+          residualComponent: result.currentData.oceanCurrentVelocity * 0.7,
+          tidalComponent: result.currentData.oceanCurrentVelocity * 0.3,
+          currentDirection: result.currentData.oceanCurrentDirection
+        }],
+        waterLevel: [{
+          timestamp: result.currentData.time,
+          heightAboveLAT: result.currentData.seaLevelHeight,
+          waterLevel: result.currentData.seaLevelHeight,
+          seaLevelMSL: result.currentData.seaLevelHeight
+        }],
+        ensemble: []
+      };
+      
+      setState({
+        currentData,
+        loading: false,
+        error: null,
+        lastUpdate: new Date()
+      });
+      
+      console.log('✅ TEMPS RÉEL: Données transformées avec succès');
+      
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Erreur inconnue temps réel';
+      console.error('❌ TEMPS RÉEL: Erreur:', errorMessage);
+      setState(prev => ({
+        ...prev,
+        loading: false,
+        error: errorMessage
+      }));
+    }
+  }, []);
+
+  useEffect(() => {
+    console.log('🔴 TEMPS RÉEL: Initialisation hook données actuelles');
+    fetchCurrentData();
+    
+    // Rafraîchissement plus fréquent pour le temps réel (toutes les 2 minutes)
+    const interval = setInterval(fetchCurrentData, 2 * 60 * 1000);
+    
+    return () => {
+      clearInterval(interval);
+    };
+  }, [fetchCurrentData]);
+
+  return {
+    ...state,
+    refetch: fetchCurrentData
+  };
+}
+
+/**
+ * Hook simplifié original - maintenant SEULEMENT pour les graphiques
+ */
+export function useCurrentWeatherDataOld() {
   const { data, loading, error, lastUpdate } = useWeatherData({
     refreshInterval: 5 * 60 * 1000, // 5 minutes pour les données actuelles
     enableAutoRefresh: true

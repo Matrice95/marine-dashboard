@@ -46,7 +46,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     if (onDownloadPDF) {
       onDownloadPDF();
     } else {
-      // Simulation de génération PDF
+      // Génération PDF des données météorologiques
       const element = document.createElement('a');
       const reportContent = `
 ${t('app.title')} - ${t('header.dashboard.platform')}

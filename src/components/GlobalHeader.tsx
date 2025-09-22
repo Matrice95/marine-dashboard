@@ -16,19 +16,18 @@ import {
 import { SettingsModal } from './SettingsModal';
 import { useSettings, type SettingsData } from '@/hooks/useSettings';
 import { useTranslation, type Language, languageNames } from '@/contexts/TranslationContext';
+import { useDetailedAlerts } from '@/hooks/useRealTimeAlerts';
 
 interface GlobalHeaderProps {
   onRefresh?: () => void;
   isRefreshing?: boolean;
   alertLevel?: 'none' | 'low' | 'medium' | 'high' | 'critical';
-  notificationCount?: number;
 }
 
 export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
   onRefresh,
   isRefreshing = false,
-  alertLevel = 'low',
-  notificationCount = 3
+  alertLevel = 'low'
 }) => {
   const { language, setLanguage, t } = useTranslation();
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
@@ -36,6 +35,15 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   
   const { settings, saveSettings } = useSettings();
+  
+  // Récupérer les alertes détaillées pour les notifications
+  const { activeAlerts, groupedAlerts, hasCriticalAlerts, hasHighAlerts } = useDetailedAlerts();
+  
+  // Calculer le nombre total d'alertes actives
+  const realNotificationCount = activeAlerts.length;
+  
+  // Déterminer si la cloche doit clignoter (alertes critiques ou élevées)
+  const realShouldBlink = hasCriticalAlerts || hasHighAlerts;
 
   const handleSettingsSave = (newSettings: SettingsData) => {
     saveSettings(newSettings);
@@ -48,30 +56,28 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
   };
 
   const getAlertConfig = (level: string) => {
-    switch (level) {
-      case 'none':
-        return { color: 'bg-green-500', icon: CheckCircle, label: t('alerts.levels.none'), pulse: false };
-      case 'low':
-        return { color: 'bg-yellow-500', icon: AlertCircle, label: t('alerts.levels.low'), pulse: true };
-      case 'medium':
-        return { color: 'bg-orange-500', icon: AlertTriangle, label: t('alerts.levels.medium'), pulse: true };
-      case 'high':
-        return { color: 'bg-red-500', icon: AlertTriangle, label: t('alerts.levels.high'), pulse: true };
-      case 'critical':
-        return { color: 'bg-red-700', icon: XCircle, label: t('alerts.levels.critical'), pulse: true };
-      default:
-        return { color: 'bg-gray-500', icon: CheckCircle, label: 'Inconnu', pulse: false };
-    }
+    const baseConfig = {
+      'none': { color: 'bg-green-500', icon: CheckCircle, label: t('alerts.levels.none'), pulse: false },
+      'low': { color: 'bg-yellow-500', icon: AlertCircle, label: t('alerts.levels.low'), pulse: true },
+      'medium': { color: 'bg-orange-500', icon: AlertTriangle, label: t('alerts.levels.medium'), pulse: true },
+      'high': { color: 'bg-red-500', icon: AlertTriangle, label: t('alerts.levels.high'), pulse: true },
+      'critical': { color: 'bg-red-700', icon: XCircle, label: t('alerts.levels.critical'), pulse: true }
+    };
+
+    const config = baseConfig[level as keyof typeof baseConfig] || baseConfig.none;
+    
+    // Ajouter animation plus intense pour les niveaux critiques
+    const shouldBlinkNow = realShouldBlink && (level === 'high' || level === 'critical');
+    
+    return {
+      ...config,
+      pulse: config.pulse || shouldBlinkNow,
+      extraClasses: shouldBlinkNow ? 'animate-bounce' : ''
+    };
   };
 
   const alert = getAlertConfig(alertLevel);
   const AlertIcon = alert.icon;
-
-  const mockNotifications = [
-    { id: 1, type: 'warning', message: 'Vent fort prévu dans 2h', time: '14:30' },
-    { id: 2, type: 'info', message: 'Mise à jour des données', time: '14:15' },
-    { id: 3, type: 'alert', message: 'Seuil de vague dépassé', time: '14:00' }
-  ];
 
   return (
     <header className="bg-gradient-to-r from-blue-900 via-blue-800 to-cyan-800 shadow-xl border-b-2 border-blue-700">
@@ -100,58 +106,145 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
             {/* Indicateur d'alerte */}
             <div className="flex items-center space-x-3">
               <div className="relative">
-                <div className={`w-4 h-4 rounded-full ${alert.color} ${alert.pulse ? 'animate-pulse' : ''}`}></div>
+                <div className={`w-4 h-4 rounded-full ${alert.color} ${alert.pulse ? 'animate-pulse' : ''} ${alert.extraClasses || ''}`}></div>
                 {alert.pulse && (
                   <div className={`absolute inset-0 w-4 h-4 rounded-full ${alert.color} animate-ping opacity-75`}></div>
                 )}
               </div>
               <div className="text-white">
                 <div className="flex items-center gap-2">
-                  <AlertIcon className="w-4 h-4" />
+                  <AlertIcon className={`w-4 h-4 ${alert.extraClasses || ''}`} />
                   <span className="text-sm font-medium">{alert.label}</span>
                 </div>
               </div>
             </div>
 
-            {/* Cloche de notifications */}
+            {/* Cloche de notifications avec animation */}
             <div className="relative">
               <button
                 onClick={() => setShowNotifications(!showNotifications)}
-                className="relative p-2 text-white hover:bg-blue-700 rounded-lg transition-colors"
+                className={`relative p-2 text-white hover:bg-blue-700 rounded-lg transition-colors ${
+                  realNotificationCount > 0 && (hasCriticalAlerts || hasHighAlerts) ? 'animate-pulse' : ''
+                }`}
               >
-                <Bell className="w-6 h-6" />
-                {notificationCount > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center animate-pulse">
-                    {notificationCount > 9 ? '9+' : notificationCount}
+                <Bell className={`w-6 h-6 ${
+                  realNotificationCount > 0 && realShouldBlink ? 'animate-bounce' : ''
+                }`} />
+                {realNotificationCount > 0 && (
+                  <span className={`absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center ${
+                    realShouldBlink ? 'animate-ping' : 'animate-pulse'
+                  }`}>
+                    {realNotificationCount > 9 ? '9+' : realNotificationCount}
                   </span>
                 )}
               </button>
 
-              {/* Menu des notifications */}
+              {/* Menu des notifications avec vraies alertes */}
               {showNotifications && (
-                <div className="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-xl border border-gray-200 z-50">
+                <div className="absolute right-0 mt-2 w-96 bg-white rounded-lg shadow-xl border border-gray-200 z-50">
                   <div className="p-4 border-b border-gray-200">
                     <h3 className="text-lg font-semibold text-gray-800">{t('navigation.notifications')}</h3>
+                    {realNotificationCount > 0 && (
+                      <p className="text-sm text-gray-600 mt-1">
+                        {realNotificationCount} alerte{realNotificationCount > 1 ? 's' : ''} active{realNotificationCount > 1 ? 's' : ''}
+                      </p>
+                    )}
                   </div>
                   <div className="max-h-96 overflow-y-auto">
-                    {mockNotifications.map((notification) => (
-                      <div key={notification.id} className="p-3 border-b border-gray-100 hover:bg-gray-50">
-                        <div className="flex items-start space-x-3">
-                          <div className={`w-2 h-2 rounded-full mt-2 ${
-                            notification.type === 'alert' ? 'bg-red-500' :
-                            notification.type === 'warning' ? 'bg-yellow-500' : 'bg-blue-500'
-                          }`}></div>
-                          <div className="flex-1">
-                            <p className="text-sm text-gray-800">{notification.message}</p>
-                            <p className="text-xs text-gray-500 mt-1">{notification.time}</p>
-                          </div>
+                    {realNotificationCount === 0 ? (
+                      <div className="p-8 text-center">
+                        <div className="text-gray-400 mb-2">
+                          <CheckCircle className="w-12 h-12 mx-auto opacity-50" />
                         </div>
+                        <p className="text-gray-500 text-sm">Aucune alerte active</p>
+                        <p className="text-gray-400 text-xs mt-1">Toutes les conditions sont normales</p>
                       </div>
-                    ))}
+                    ) : (
+                      <div className="p-2">
+                        {/* Alertes critiques en premier */}
+                        {groupedAlerts.critical.map((alert, index) => (
+                          <div key={`critical-${index}`} className="p-3 m-2 bg-red-50 border border-red-200 rounded-lg">
+                            <div className="flex items-start gap-3">
+                              <XCircle className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-semibold text-red-800">{alert.parameter}</span>
+                                  <span className="text-xs bg-red-100 text-red-700 px-2 py-1 rounded">CRITIQUE</span>
+                                </div>
+                                <p className="text-sm text-red-700 mt-1">
+                                  Valeur: {alert.value.toFixed(1)} {alert.unit}
+                                </p>
+                                <p className="text-xs text-red-600 mt-2">{alert.recommendation}</p>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                        
+                        {/* Alertes élevées */}
+                        {groupedAlerts.high.map((alert, index) => (
+                          <div key={`high-${index}`} className="p-3 m-2 bg-orange-50 border border-orange-200 rounded-lg">
+                            <div className="flex items-start gap-3">
+                              <AlertTriangle className="w-5 h-5 text-orange-600 mt-0.5 flex-shrink-0" />
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-semibold text-orange-800">{alert.parameter}</span>
+                                  <span className="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded">ÉLEVÉ</span>
+                                </div>
+                                <p className="text-sm text-orange-700 mt-1">
+                                  Valeur: {alert.value.toFixed(1)} {alert.unit}
+                                </p>
+                                <p className="text-xs text-orange-600 mt-2">{alert.recommendation}</p>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                        
+                        {/* Alertes moyennes */}
+                        {groupedAlerts.medium.map((alert, index) => (
+                          <div key={`medium-${index}`} className="p-3 m-2 bg-yellow-50 border border-yellow-200 rounded-lg">
+                            <div className="flex items-start gap-3">
+                              <AlertCircle className="w-5 h-5 text-yellow-600 mt-0.5 flex-shrink-0" />
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-semibold text-yellow-800">{alert.parameter}</span>
+                                  <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded">MOYEN</span>
+                                </div>
+                                <p className="text-sm text-yellow-700 mt-1">
+                                  Valeur: {alert.value.toFixed(1)} {alert.unit}
+                                </p>
+                                <p className="text-xs text-yellow-600 mt-2">{alert.recommendation}</p>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                        
+                        {/* Alertes faibles */}
+                        {groupedAlerts.low.map((alert, index) => (
+                          <div key={`low-${index}`} className="p-3 m-2 bg-blue-50 border border-blue-200 rounded-lg">
+                            <div className="flex items-start gap-3">
+                              <AlertCircle className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-semibold text-blue-800">{alert.parameter}</span>
+                                  <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">FAIBLE</span>
+                                </div>
+                                <p className="text-sm text-blue-700 mt-1">
+                                  Valeur: {alert.value.toFixed(1)} {alert.unit}
+                                </p>
+                                <p className="text-xs text-blue-600 mt-2">{alert.recommendation}</p>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <div className="p-3 text-center">
-                    <button className="text-blue-600 hover:text-blue-800 text-sm font-medium">
-                      {t('navigation.seeAllNotifications')}
+                  <div className="p-3 text-center border-t border-gray-200">
+                    <button 
+                      onClick={() => setShowNotifications(false)}
+                      className="text-blue-600 hover:text-blue-800 text-sm font-medium"
+                    >
+                      Fermer les notifications
                     </button>
                   </div>
                 </div>

@@ -12,6 +12,7 @@ import { GlobalHeader } from '@/components/GlobalHeader';
 import { DashboardHeader } from '@/components/DashboardHeader';
 import { useSettings } from '@/hooks/useSettings';
 import { useWeatherData } from '@/hooks/useWeatherData';
+import { useRealTimeAlerts } from '@/hooks/useRealTimeAlerts';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { AlertTriangle } from 'lucide-react';
 
@@ -21,8 +22,11 @@ const MarineDashboard: React.FC = () => {
   
   const { getGlobalAlertLevel, isLoaded } = useSettings();
   
-  // Calculer le niveau d'alerte dynamiquement
-  const alertLevel = isLoaded && weatherData ? getGlobalAlertLevel(weatherData as unknown as Record<string, unknown>) : 'none';
+  // Utiliser les alertes temps réel au lieu de l'ancien système
+  const { globalLevel: alertLevel } = useRealTimeAlerts();
+
+  // Calculer le niveau d'alerte pour les graphiques (ancien système pour compatibilité)
+  const graphicsAlertLevel = isLoaded && weatherData ? getGlobalAlertLevel(weatherData as unknown as Record<string, unknown>) : 'none';
 
   // Fonction de rafraîchissement manual des données
   const refreshData = async () => {
@@ -81,7 +85,6 @@ const MarineDashboard: React.FC = () => {
         onRefresh={refreshData}
         isRefreshing={loading}
         alertLevel={alertLevel}
-        notificationCount={3}
       />
 
       {/* En-tête du tableau de bord */}
@@ -100,7 +103,7 @@ const MarineDashboard: React.FC = () => {
         <div className="space-y-8">
           
           {/* Section 0: Données en Temps Réel */}
-          <RealTimeWeatherCard data={weatherData} lastUpdate={lastUpdate || undefined} />
+          <RealTimeWeatherCard />
           
           {/* Section 0.5: Carte de Position Offshore */}
           <OffshoreMap data={weatherData} />

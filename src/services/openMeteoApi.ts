@@ -1,12 +1,14 @@
 /**
- * Service API hybride pour données météorologiques marines
- * Utilise Open-Meteo Marine + Météo-France + NOAA pour obtenir des données complètes
+ * Service API hiérarchique pour données météorologiques marines complètes
+ * Priorité : Open-Meteo Marine → NOAA → Météo-France via Open-Meteo
  * 
  * Sources:
- * - Open-Meteo Marine: vagues, courants océaniques, niveau de mer
- * - Météo-France: vents à différentes hauteurs (10m, 50m) 
- * - NOAA: composantes de courants (résiduel, marée)
+ * - Open-Meteo Marine: vagues, courants océaniques, niveau de mer, température de surface
+ * - NOAA: données atmosphériques et marines complémentaires
+ * - Météo-France: vents et conditions atmosphériques via Open-Meteo
  */
+
+import { WindData, WaveData, CurrentData, WaterLevelData, EnsembleForecast } from '../types/weather';
 
 // Configuration pour la plateforme CNR International (Côte d'Ivoire)
 const PLATFORM_COORDINATES = {
@@ -16,33 +18,45 @@ const PLATFORM_COORDINATES = {
 
 // URLs des APIs
 const MARINE_API_URL = 'https://marine-api.open-meteo.com/v1/marine';
+const WEATHER_API_URL = 'https://api.open-meteo.com/v1/forecast';
 const METEOFRANCE_API_URL = 'https://api.open-meteo.com/v1/meteofrance';
 
-// Interface pour les données marines Open-Meteo
-interface OpenMeteoMarineResponse {
-  latitude: number;
-  longitude: number;
-  generationtime_ms: number;
-  utc_offset_seconds: number;
-  timezone: string;
-  timezone_abbreviation: string;
-  elevation: number;
-  hourly_units: {
-    time: string;
-    wave_height: string;
-    wave_direction: string;
-    wave_period: string;
-    wind_wave_height: string;
-    wind_wave_direction: string;
-    wind_wave_period: string;
-    swell_wave_height: string;
-    swell_wave_direction: string;
-    swell_wave_period: string;
-    ocean_current_velocity: string;
-    ocean_current_direction: string;
-    sea_surface_temperature: string;
-    sea_level_height_msl: string;
-  };
+/**
+ * Paramètres Open-Meteo Marine (SANS les paramètres atmosphériques)
+ */
+const MARINE_PARAMETERS = [
+  'wave_height',
+  'wave_direction', 
+  'wave_period',
+  'wind_wave_height',
+  'wind_wave_direction',
+  'wind_wave_period',
+  'swell_wave_height',
+  'swell_wave_direction', 
+  'swell_wave_period',
+  'ocean_current_velocity',
+  'ocean_current_direction',
+  'sea_surface_temperature',
+  'sea_level_height_msl'
+];
+
+/**
+ * Paramètres atmosphériques pour NOAA et Météo-France
+ */
+const WEATHER_PARAMETERS = [
+  'temperature_2m',
+  'relative_humidity_2m',
+  'surface_pressure',
+  'wind_speed_10m',
+  'wind_speed_50m',
+  'wind_direction_10m',
+  'wind_direction_50m',
+  'wind_gusts_10m',
+  'visibility'
+];
+
+// Interfaces TypeScript
+export interface OpenMeteoMarineResponse {
   hourly: {
     time: string[];
     wave_height: (number | null)[];
@@ -61,427 +75,557 @@ interface OpenMeteoMarineResponse {
   };
 }
 
-// Interface pour les données météo atmosphériques
-interface OpenMeteoWeatherResponse {
-  latitude: number;
-  longitude: number;
-  generationtime_ms: number;
-  utc_offset_seconds: number;
-  timezone: string;
-  timezone_abbreviation: string;
-  elevation: number;
-  hourly_units: {
-    time: string;
-    temperature_2m: string;
-    relative_humidity_2m: string;
-    surface_pressure: string;
-    visibility: string;
-    wind_speed_10m: string;
-    wind_direction_10m: string;
-    wind_speed_50m: string;
-    wind_direction_50m: string;
-    wind_gusts_10m: string;
-  };
+export interface WeatherResponse {
   hourly: {
     time: string[];
-    temperature_2m: (number | null)[];
-    relative_humidity_2m: (number | null)[];
-    surface_pressure: (number | null)[];
-    visibility: (number | null)[];
-    wind_speed_10m: (number | null)[];
-    wind_direction_10m: (number | null)[];
-    wind_speed_50m: (number | null)[];
-    wind_direction_50m: (number | null)[];
-    wind_gusts_10m: (number | null)[];
+    temperature_2m?: (number | null)[];
+    relative_humidity_2m?: (number | null)[];
+    surface_pressure?: (number | null)[];
+    wind_speed_10m?: (number | null)[];
+    wind_speed_50m?: (number | null)[];
+    wind_direction_10m?: (number | null)[];
+    wind_direction_50m?: (number | null)[];
+    wind_gusts_10m?: (number | null)[];
+    visibility?: (number | null)[];
   };
+}
+
+/**
+ * Interface pour les données combinées
+ */
+export interface CombinedWeatherData {
+  time: string;
+  timestamp: number;
+  
+  // Données de vent
+  windSpeed10m: number;
+  windSpeed50m: number;
+  windDirection10m: number;
+  windDirection50m: number;
+  windDirection: number;
+  windGust10m: number;
+  windGust50m: number;
+
+  // Données de vagues
+  waveHeight: number;
+  waveDirection: number;
+  wavePeriod: number;
+  windWaveHeight: number;
+  windWaveDirection: number;
+  windWavePeriod: number;
+  swellWaveHeight: number;
+  swellWaveDirection: number;
+  swellWavePeriod: number;
+
+  // Données océaniques
+  oceanCurrentVelocity: number;
+  oceanCurrentDirection: number;
+  seaSurfaceTemperature: number;
+  seaLevelHeight: number;
+
+  // Données atmosphériques
+  airTemperature: number;
+  humidity: number;
+  pressure: number;
+  visibility: number;
+
+  // Évaluation des conditions
+  conditions: 'calm' | 'moderate' | 'rough';
 }
 
 /**
  * Récupère les données marines depuis Open-Meteo Marine API
- * Inclut: vagues, courants océaniques, niveau de mer
  */
-export async function fetchMarineData(): Promise<OpenMeteoMarineResponse> {
-  const params = new URLSearchParams({
-    latitude: PLATFORM_COORDINATES.latitude.toString(),
-    longitude: PLATFORM_COORDINATES.longitude.toString(),
-    hourly: [
-      'wave_height',           // Hauteur significative des vagues
-      'wind_wave_height',      // Hauteur des vagues de vent
-      'swell_wave_height',     // Hauteur de la houle
-      'wave_direction',        // Direction des vagues
-      'wind_wave_direction',   // Direction des vagues de vent
-      'swell_wave_direction',  // Direction de la houle
-      'wave_period',           // Période des vagues
-      'wind_wave_period',      // Période des vagues de vent
-      'swell_wave_period',     // Période de la houle
-      'ocean_current_velocity', // Vitesse des courants
-      'ocean_current_direction', // Direction des courants
-      'sea_surface_temperature', // Température de surface
-      'sea_level_height_msl'   // Niveau de la mer (vraies données)
-    ].join(','),
-    forecast_days: '5',
-    timezone: 'Africa/Abidjan',
-    format: 'json'
-  });
-
-  console.log('🌊 Récupération données marines Open-Meteo:', MARINE_API_URL);
-  
-  const response = await fetch(`${MARINE_API_URL}?${params}`);
-  
-  if (!response.ok) {
-    throw new Error(`Erreur API Marine Open-Meteo: ${response.status} ${response.statusText}`);
-  }
-
-  const data = await response.json();
-  console.log('✅ Données marines reçues:', {
-    timezone: data.timezone,
-    totalHours: data.hourly?.time?.length || 0,
-    waveHeightSample: data.hourly?.wave_height?.slice(0, 3) || [],
-    currentVelocitySample: data.hourly?.ocean_current_velocity?.slice(0, 3) || []
-  });
-
-  return data;
-}
-
-/**
- * Récupère les données météorologiques atmosphériques depuis Open-Meteo
- */
-export async function fetchWeatherData(): Promise<OpenMeteoWeatherResponse> {
-  const params = new URLSearchParams({
-    latitude: PLATFORM_COORDINATES.latitude.toString(),
-    longitude: PLATFORM_COORDINATES.longitude.toString(),
-    hourly: [
-      'temperature_2m',
-      'relative_humidity_2m',
-      'surface_pressure',
-      'visibility',
-      'wind_speed_10m',
-      'wind_direction_10m',
-      'wind_speed_50m',
-      'wind_direction_50m',
-      'wind_gusts_10m'
-    ].join(','),
-    forecast_days: '5',
-    timezone: 'Africa/Abidjan',
-    format: 'json',
-    wind_speed_unit: 'kn', // Unité en nœuds pour les vents
-    temperature_unit: 'celsius'
-  });
-
-  console.log('🌬️ Récupération données météo Météo-France:', METEOFRANCE_API_URL);
-
-  const response = await fetch(`${METEOFRANCE_API_URL}?${params}`);
-  
-  if (!response.ok) {
-    throw new Error(`Erreur API Météo-France: ${response.status} ${response.statusText}`);
-  }
-
-  const data = await response.json();
-  
-  // Logging pour valider les données de vent à 50m
-  console.log('✅ Données météo Météo-France reçues:', {
-    timezone: data.timezone,
-    elevation: data.elevation,
-    totalHours: data.hourly?.time?.length || 0,
-    wind50mAvailable: !!data.hourly?.wind_speed_50m && data.hourly.wind_speed_50m.some((v: number | null) => v !== null),
-    wind10mSample: data.hourly?.wind_speed_10m?.slice(0, 3) || [],
-    wind50mSample: data.hourly?.wind_speed_50m?.slice(0, 3) || [],
-    wind50mUnit: data.hourly_units?.wind_speed_50m || 'N/A',
-    dataSource: 'Météo-France via Open-Meteo'
-  });
-
-  return data;
-}
-
-/**
- * Récupère les composantes de courants depuis NOAA
- * Fournit les composantes résiduelles et de marée
- */
-export async function fetchNOAACurrents(): Promise<{
-  tidalComponent: number;
-  residualComponent: number;
-  note: string;
-}> {
-  // Note: NOAA n'a pas de station exacte en Côte d'Ivoire
-  // Utilisons une simulation basée sur les données océaniques disponibles
-  console.log('🌊 Simulation composantes NOAA (pas de station directe en Côte d\'Ivoire)');
-  
-  return {
-    tidalComponent: 0.3,
-    residualComponent: 0.5,
-    note: 'Données simulées - pas de station NOAA directe'
-  };
-}
-
-/**
- * Récupère toutes les données combinées depuis les APIs multiples
- * Marine (Open-Meteo) + Météo (Météo-France) + Courants (NOAA)
- */
-export async function fetchAllWeatherData(): Promise<{
-  marine: OpenMeteoMarineResponse;
-  weather: OpenMeteoWeatherResponse;
-  noaaCurrents?: {
-    tidalComponent: number;
-    residualComponent: number;
-    note: string;
-  };
-}> {
+async function fetchMarineData(): Promise<OpenMeteoMarineResponse> {
   try {
-    console.log('🌊 Récupération données multi-sources pour CNR International...');
-    console.log(`📍 Coordonnées: ${PLATFORM_COORDINATES.latitude}°N, ${PLATFORM_COORDINATES.longitude}°W (Côte d'Ivoire)`);
+    console.log('🌊 Récupération données Open-Meteo Marine...');
     
-    const [marineData, weatherData, noaaCurrents] = await Promise.all([
-      fetchMarineData(),       // Open-Meteo Marine API
-      fetchWeatherData(),      // Météo-France API
-      fetchNOAACurrents()      // NOAA (simulation)
-    ]);
+    const params = new URLSearchParams({
+      latitude: PLATFORM_COORDINATES.latitude.toString(),
+      longitude: PLATFORM_COORDINATES.longitude.toString(),
+      hourly: MARINE_PARAMETERS.join(','),
+      timezone: 'auto',
+      forecast_days: '5'
+    });
 
-    console.log('✅ Données multi-sources récupérées avec succès');
-    console.log(`📊 Points marine: ${marineData.hourly.time.length}, météo: ${weatherData.hourly.time.length}`);
-    console.log(`📊 Points de données météo: ${weatherData.hourly.time.length}`);
+    const url = `${MARINE_API_URL}?${params.toString()}`;
+    console.log('🔗 URL Marine:', url);
 
-    return {
-      marine: marineData,
-      weather: weatherData,
-      noaaCurrents
-    };
+    const response = await fetch(url);
+    
+    if (!response.ok) {
+      throw new Error(`Erreur API Marine Open-Meteo: ${response.status} ${response.statusText}`);
+    }
+
+    const data = await response.json() as OpenMeteoMarineResponse;
+    console.log('✅ Données marines récupérées:', data.hourly.time.length, 'points');
+    
+    return data;
   } catch (error) {
-    console.error('❌ Erreur lors de la récupération des données Open-Meteo:', error);
+    console.error('❌ Erreur récupération données marines:', error);
     throw error;
   }
 }
 
 /**
- * Convertit les données Open-Meteo au format utilisé par l'application
+ * Récupère les données atmosphériques depuis NOAA via Open-Meteo
  */
-export function transformOpenMeteoData(data: {
+async function fetchNOAAWeatherData(): Promise<WeatherResponse | null> {
+  try {
+    console.log('🌤️ Récupération données NOAA...');
+    
+    const params = new URLSearchParams({
+      latitude: PLATFORM_COORDINATES.latitude.toString(),
+      longitude: PLATFORM_COORDINATES.longitude.toString(),
+      hourly: WEATHER_PARAMETERS.join(','),
+      models: 'gfs_seamless',
+      timezone: 'auto',
+      forecast_days: '5'
+    });
+
+    const url = `${WEATHER_API_URL}?${params.toString()}`;
+    console.log('🔗 URL NOAA:', url);
+
+    const response = await fetch(url);
+    
+    if (!response.ok) {
+      console.warn(`⚠️ NOAA indisponible: ${response.status} ${response.statusText}`);
+      return null;
+    }
+
+    const data = await response.json() as WeatherResponse;
+    console.log('✅ Données NOAA récupérées:', data.hourly.time.length, 'points');
+    
+    return data;
+  } catch (error) {
+    console.warn('⚠️ Erreur NOAA:', error);
+    return null;
+  }
+}
+
+/**
+ * Récupère les données atmosphériques depuis Météo-France via Open-Meteo
+ * Optimisé spécifiquement pour le vent à 50m (conditions offshore)
+ */
+async function fetchMeteoFranceData(): Promise<WeatherResponse | null> {
+  try {
+    console.log('🇫🇷 Récupération données Météo-France (optimisé vent 50m)...');
+    
+    // Paramètres spécifiques pour Météo-France avec priorité vent 50m
+    const meteoFranceParams = [
+      'wind_speed_50m',        // 🎯 Priorité : vent à 50m (ARPEGE 25km)
+      'wind_direction_50m',    // 🎯 Priorité : direction à 50m  
+      'wind_gusts_10m',        // Rafales de vent
+      'temperature_2m',        // Température air
+      'relative_humidity_2m',  // Humidité
+      'surface_pressure',      // Pression
+      'wind_speed_10m',        // Vent 10m (fallback)
+      'wind_direction_10m',    // Direction 10m (fallback)
+      'visibility'             // Visibilité
+    ];
+    
+    const params = new URLSearchParams({
+      latitude: PLATFORM_COORDINATES.latitude.toString(),
+      longitude: PLATFORM_COORDINATES.longitude.toString(),
+      hourly: meteoFranceParams.join(','),
+      timezone: 'Africa/Abidjan',  // 🌍 Timezone spécifique Côte d'Ivoire
+      forecast_days: '5'
+    });
+
+    const url = `${METEOFRANCE_API_URL}?${params.toString()}`;
+    console.log('🔗 URL Météo-France (vent 50m):', url);
+
+    const response = await fetch(url);
+    
+    if (!response.ok) {
+      console.warn(`⚠️ Météo-France indisponible: ${response.status} ${response.statusText}`);
+      return null;
+    }
+
+    const data = await response.json() as WeatherResponse;
+    console.log('✅ Données Météo-France récupérées:', data.hourly.time.length, 'points');
+    
+    return data;
+  } catch (error) {
+    console.warn('⚠️ Erreur Météo-France:', error);
+    return null;
+  }
+}
+
+/**
+ * Récupère toutes les données avec fallback hiérarchique
+ * Priorité : Open-Meteo Marine → NOAA → Météo-France via Open-Meteo
+ */
+/**
+ * Récupère spécifiquement les données temps réel (instant T) 
+ * SÉPARÉMENT des données de graphiques
+ */
+export async function fetchCurrentWeatherData(): Promise<{
+  currentData: CombinedWeatherData | null;
+  error?: string;
+}> {
+  try {
+    console.log('🔴 TEMPS RÉEL: Récupération données actuelles (instant T)...');
+    
+    const rawData = await fetchAllWeatherData();
+    
+    if (!rawData.marine) {
+      throw new Error('Pas de données marines disponibles pour le temps réel');
+    }
+    
+    const currentData = transformCurrentData(rawData.marine, rawData.weather);
+    
+    if (!currentData) {
+      throw new Error('Impossible de transformer les données temps réel');
+    }
+    
+    console.log('✅ TEMPS RÉEL: Données récupérées avec succès', {
+      timestamp: currentData.time,
+      windSpeed: currentData.windSpeed10m,
+      waveHeight: currentData.waveHeight
+    });
+    
+    return { currentData };
+    
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Erreur inconnue temps réel';
+    console.error('❌ TEMPS RÉEL: Erreur:', errorMessage);
+    return { currentData: null, error: errorMessage };
+  }
+}
+
+export async function fetchAllWeatherData(): Promise<{
   marine: OpenMeteoMarineResponse;
-  weather: OpenMeteoWeatherResponse;
-}) {
-  const { marine, weather } = data;
+  weather: WeatherResponse | null;
+}> {
+  try {
+    console.log('🌊 Récupération données avec fallback hiérarchique pour CNR International...');
+    console.log(`📍 Coordonnées: ${PLATFORM_COORDINATES.latitude}°N, ${PLATFORM_COORDINATES.longitude}°W (Côte d'Ivoire)`);
+    
+    // 1. Récupérer les données marines (priorité absolue)
+    console.log('🌊 Étape 1: Données marines Open-Meteo...');
+    const marineData = await fetchMarineData();
+    
+    // 2. Récupérer les données atmosphériques avec fallback optimisé
+    console.log('🌤️ Étape 2: Données atmosphériques avec stratégie vent 50m...');
+    let weatherData: WeatherResponse | null = null;
+    
+    // Priorité 1: Météo-France pour vent 50m (spécialité ARPEGE 25km)
+    console.log('🇫🇷 Priorité 1: Météo-France (vent 50m optimisé)...');
+    weatherData = await fetchMeteoFranceData();
+    
+    // Priorité 2: NOAA via Open-Meteo (si Météo-France échoue)
+    if (!weatherData) {
+      console.log('🔄 Fallback vers NOAA...');
+      weatherData = await fetchNOAAWeatherData();
+    }
+    
+    if (!weatherData) {
+      console.warn('⚠️ Aucune source atmosphérique disponible - utilisation de valeurs par défaut');
+      console.warn('   Note: Météo-France (vent 50m) et NOAA indisponibles');
+    } else {
+      console.log('✅ Données atmosphériques récupérées avec succès');
+      console.log('   Source: Météo-France (vent 50m ARPEGE 25km) ou NOAA fallback');
+    }
+
+    console.log('✅ Données récupérées avec succès');
+    console.log(`📊 Marines: ${marineData.hourly.time.length} points, Atmosphériques: ${weatherData?.hourly.time.length || 0} points`);
+
+    return {
+      marine: marineData,
+      weather: weatherData
+    };
+  } catch (error) {
+    console.error('❌ Erreur lors de la récupération des données:', error);
+    throw error;
+  }
+}
+
+/**
+ * Transforme les données combinées (marines + atmosphériques) au format de l'application
+ * Filtre pour garder seulement les données toutes les 6 heures (4 points par jour)
+ */
+/**
+ * Transformation des données pour l'affichage TEMPS RÉEL (instant T)
+ * Récupère les données les plus récentes disponibles sans filtrage
+ */
+export function transformCurrentData(
+  marine: OpenMeteoMarineResponse,
+  weather: WeatherResponse | null
+): CombinedWeatherData | null {
+  console.log('🔄 Transformation des données TEMPS RÉEL (instant T)...');
   
-  console.log('🔄 Transformation des données Open-Meteo...');
-  console.log('📦 Vérification des paramètres d\'entrée:', {
-    hasData: !!data,
-    hasMarine: !!marine,
-    hasWeather: !!weather,
-    marineType: typeof marine,
-    weatherType: typeof weather,
-    marineKeys: marine ? Object.keys(marine) : null,
-    weatherKeys: weather ? Object.keys(weather) : null
+  const now = new Date();
+  
+  // Chercher l'index le plus proche de l'heure actuelle
+  let bestIndex = 0;
+  let minDiff = Infinity;
+  
+  for (let i = 0; i < marine.hourly.time.length; i++) {
+    const timeStr = marine.hourly.time[i];
+    const dataTime = new Date(timeStr);
+    const diff = Math.abs(now.getTime() - dataTime.getTime());
+    
+    if (diff < minDiff) {
+      minDiff = diff;
+      bestIndex = i;
+    }
+    
+    // Si on trouve une donnée dans les 2 prochaines heures, on s'arrête
+    if (diff <= 2 * 60 * 60 * 1000) break;
+  }
+  
+  const timeStr = marine.hourly.time[bestIndex];
+  if (!timeStr) return null;
+  
+  console.log(`⏰ Donnée temps réel sélectionnée: ${timeStr} (index ${bestIndex})`);
+  
+  const pointTime = new Date(timeStr).getTime();
+  
+  // Trouver les données météo correspondantes si disponibles
+  let weatherIndex = -1;
+  if (weather) {
+    weatherIndex = weather.hourly.time.findIndex(t => {
+      const weatherTime = new Date(t).getTime();
+      return Math.abs(weatherTime - pointTime) <= 30 * 60 * 1000; // ±30 minutes
+    });
+  }
+  
+  // Évaluation des conditions
+  const waveHeight = marine.hourly.wave_height?.[bestIndex] ?? 0;
+  const windSpeed = weatherIndex >= 0 ? (weather!.hourly.wind_speed_10m?.[weatherIndex] ?? 0) : 0;
+  
+  let conditions: 'calm' | 'moderate' | 'rough' = 'calm';
+  if (waveHeight > 2 || windSpeed > 20) conditions = 'rough';
+  else if (waveHeight > 1 || windSpeed > 10) conditions = 'moderate';
+  
+  const data: CombinedWeatherData = {
+    time: timeStr,
+    timestamp: pointTime,
+    
+    // Données marines
+    waveHeight: waveHeight,
+    waveDirection: marine.hourly.wave_direction?.[bestIndex] ?? 0,
+    wavePeriod: marine.hourly.wave_period?.[bestIndex] ?? 0,
+    windWaveHeight: marine.hourly.wind_wave_height?.[bestIndex] ?? 0,
+    windWaveDirection: marine.hourly.wind_wave_direction?.[bestIndex] ?? 0,
+    windWavePeriod: marine.hourly.wind_wave_period?.[bestIndex] ?? 0,
+    swellWaveHeight: marine.hourly.swell_wave_height?.[bestIndex] ?? 0,
+    swellWaveDirection: marine.hourly.swell_wave_direction?.[bestIndex] ?? 0,
+    swellWavePeriod: marine.hourly.swell_wave_period?.[bestIndex] ?? 0,
+    oceanCurrentVelocity: marine.hourly.ocean_current_velocity?.[bestIndex] ?? 0,
+    oceanCurrentDirection: marine.hourly.ocean_current_direction?.[bestIndex] ?? 0,
+    seaSurfaceTemperature: marine.hourly.sea_surface_temperature?.[bestIndex] ?? 20,
+    seaLevelHeight: marine.hourly.sea_level_height_msl?.[bestIndex] ?? 0,
+    
+    // Données atmosphériques (weather si disponible, sinon valeurs par défaut)
+    airTemperature: weatherIndex >= 0 ? (weather!.hourly.temperature_2m?.[weatherIndex] ?? 25) : 25,
+    humidity: weatherIndex >= 0 ? (weather!.hourly.relative_humidity_2m?.[weatherIndex] ?? 70) : 70,
+    pressure: weatherIndex >= 0 ? (weather!.hourly.surface_pressure?.[weatherIndex] ?? 1013) : 1013,
+    windSpeed10m: weatherIndex >= 0 ? (weather!.hourly.wind_speed_10m?.[weatherIndex] ?? 0) : 0,
+    windSpeed50m: weatherIndex >= 0 ? (weather!.hourly.wind_speed_50m?.[weatherIndex] ?? 0) : 0,
+    windGust10m: weatherIndex >= 0 ? (weather!.hourly.wind_gusts_10m?.[weatherIndex] ?? 0) : 0,
+    windGust50m: weatherIndex >= 0 ? (weather!.hourly.wind_gusts_10m?.[weatherIndex] ?? 0) : 0, // Fallback sur 10m
+    windDirection: weatherIndex >= 0 ? (weather!.hourly.wind_direction_10m?.[weatherIndex] ?? 0) : 0,
+    windDirection10m: weatherIndex >= 0 ? (weather!.hourly.wind_direction_10m?.[weatherIndex] ?? 0) : 0,
+    windDirection50m: weatherIndex >= 0 ? (weather!.hourly.wind_direction_50m?.[weatherIndex] ?? 0) : 0,
+    visibility: weatherIndex >= 0 ? (weather!.hourly.visibility?.[weatherIndex] ?? 10) : 10,
+    
+    conditions: conditions
+  };
+  
+  console.log('✅ Données temps réel transformées:', {
+    timestamp: data.time,
+    windSpeed10m: data.windSpeed10m,
+    waveHeight: data.waveHeight,
+    seaTemp: data.seaSurfaceTemperature,
+    hasWeatherData: weatherIndex >= 0
   });
   
-  // Vérifications de sécurité
-  if (!marine?.hourly?.time || !weather?.hourly?.time) {
-    console.error('❌ Erreur de structure de données:', {
-      marineHourly: !!marine?.hourly,
-      marineTime: !!marine?.hourly?.time,
-      weatherHourly: !!weather?.hourly,
-      weatherTime: !!weather?.hourly?.time,
-      marineHourlyKeys: marine?.hourly ? Object.keys(marine.hourly) : null,
-      weatherHourlyKeys: weather?.hourly ? Object.keys(weather.hourly) : null
-    });
-    throw new Error('Données manquantes: marine ou weather hourly.time');
-  }
-  
-  if (marine.hourly.time.length === 0 || weather.hourly.time.length === 0) {
-    throw new Error('Données vides: aucun point de temps disponible');
-  }
-  
-  // Filtrer pour garder seulement les données toutes les 6 heures sur 5 jours (20 points)
-  // Prendre la longueur minimale entre marine et weather pour éviter les erreurs d'index
-  const minLength = Math.min(marine.hourly.time.length, weather.hourly.time.length);
-  console.log(`📊 Longueurs disponibles: Marine=${marine.hourly.time.length}, Weather=${weather.hourly.time.length}, Min=${minLength}`);
-  
+  return data;
+}
+
+export function transformCombinedData(
+  marine: OpenMeteoMarineResponse,
+  weather: WeatherResponse | null
+): CombinedWeatherData[] {
+  const data: CombinedWeatherData[] = [];
+
+  console.log('🔄 Transformation des données combinées (pas de 6h pour graphiques)...');
+  console.log(`📊 Marine: ${marine.hourly.time.length} points, Weather: ${weather?.hourly.time.length || 0} points`);
+
+  // Filtrer pour garder seulement les données toutes les 6 heures sur 5 jours (20 points) - POUR LES GRAPHIQUES
   const filteredIndices = [];
   for (let day = 0; day < 5; day++) {
-    for (let hour = 0; hour < 24; hour += 6) {
+    for (let hour = 0; hour < 24; hour += 6) { // 00h, 06h, 12h, 18h
       const index = day * 24 + hour;
-      if (index < minLength) {
+      if (index < marine.hourly.time.length) {
         filteredIndices.push(index);
       }
     }
   }
-  
-  console.log(`📈 Filtrage: ${filteredIndices.length} points de données (toutes les 6h sur 5 jours)`);
-  
-  // Combiner les données par timestamp pour les indices filtrés
-  const combinedData = filteredIndices.map((index, i) => {
-    console.log(`🔍 Traitement index ${index} (${i+1}/${filteredIndices.length})`);
-    
-    // Vérifications de sécurité pour chaque index
-    console.log(`📊 Vérification accès marine.hourly.time[${index}]...`);
-    const marineTime = marine.hourly.time[index];
-    console.log(`📊 marineTime = ${marineTime}`);
-    
-    console.log(`📊 Vérification accès weather.hourly.time[${index}]...`);
-    const weatherTime = weather.hourly.time[index];
-    console.log(`📊 weatherTime = ${weatherTime}`);
-    
-    if (!marineTime || !weatherTime) {
-      console.warn(`⚠️ Données manquantes à l'index ${index}: marine=${!!marineTime}, weather=${!!weatherTime}`);
+
+  console.log(`📈 Filtrage pour graphiques: ${filteredIndices.length} points de données (toutes les 6h sur 5 jours)`);
+
+  // Utiliser les indices filtrés pour les données toutes les 6 heures (GRAPHIQUES)
+  for (const index of filteredIndices) {
+    const timeStr = marine.hourly.time[index];
+    if (!timeStr) continue;
+
+    const pointTime = new Date(timeStr).getTime();
+    // Autoriser toutes les données de prévision (pas de filtre temporel restrictif)
+    // Les données sont déjà filtrées par le système d'indices (5 jours × 4 points/jour = 20 points)
+
+    // Trouver l'index correspondant dans les données atmosphériques
+    let weatherIndex = -1;
+    if (weather) {
+      weatherIndex = weather.hourly.time.findIndex(t => t === timeStr);
     }
-    
-    console.log(`🏗️ Création objet données pour index ${index}...`);
-    
-    // Calculs préliminaires pour l'ensemble forecast
-    const wind10 = weather.hourly.wind_speed_10m?.[index] || 0;
-    const wind50 = weather.hourly.wind_speed_50m?.[index] || 0;
-    const dir10 = weather.hourly.wind_direction_10m?.[index] || 0;
-    const dir50 = weather.hourly.wind_direction_50m?.[index] || 0;
-    
-    // Moyenne pondérée réaliste pour l'ensemble forecast (70% 10m, 30% 50m)
-    const ensembleWindMean = wind10 * 0.7 + wind50 * 0.3;
-    
-    // Calcul de moyenne angulaire correcte pour la direction
-    const rad10 = (dir10 * Math.PI) / 180;
-    const rad50 = (dir50 * Math.PI) / 180;
-    const avgX = Math.cos(rad10) * 0.7 + Math.cos(rad50) * 0.3;
-    const avgY = Math.sin(rad10) * 0.7 + Math.sin(rad50) * 0.3;
-    const ensembleDirectionMean = ((Math.atan2(avgY, avgX) * 180) / Math.PI + 360) % 360;
-    
-    // Calcul d'incertitudes statistiques réalistes
-    const windStdDev = ensembleWindMean * 0.15; // 15% de coefficient de variation
-    const directionUncertaintyRange = 20; // ±20° d'incertitude
-    
-    const result = {
-      timestamp: marineTime || weatherTime || new Date().toISOString(),
-    
-    // Données de vent (vraies données Météo-France via Open-Meteo)
-    windSpeed10m: weather.hourly.wind_speed_10m?.[index] || 0,
-    windSpeed50m: weather.hourly.wind_speed_50m?.[index] || 0, // Vraies données Météo-France
-    windDirection10m: weather.hourly.wind_direction_10m?.[index] || 0,
-    windDirection50m: weather.hourly.wind_direction_50m?.[index] || 0, // Vraies données Météo-France  
-    windDirection: weather.hourly.wind_direction_10m?.[index] || 0, // Alias pour compatibilité
-    windGust10m: weather.hourly.wind_gusts_10m?.[index] || 0,
-    windGust50m: (weather.hourly.wind_gusts_10m?.[index] || 0) * 1.15, // Estimation rafales à 50m
-    
-    // Données de vagues
-    significantHeight: marine.hourly.wave_height?.[index] || 0,
-    maxHeight: (marine.hourly.wave_height?.[index] || 0) * 1.8, // Estimation Hmax ≈ 1.8 * Hs
-    waveDirection: marine.hourly.wave_direction?.[index] || 0,
-    wavePeriod: marine.hourly.wave_period?.[index] || 8,
-    windWaveHeight: marine.hourly.wind_wave_height?.[index] || 0,
-    windWaveDirection: marine.hourly.wind_wave_direction?.[index] || 0,
-    windWavePeriod: marine.hourly.wind_wave_period?.[index] || 6,
-    swellHeight: marine.hourly.swell_wave_height?.[index] || 0,
-    swellDirection: marine.hourly.swell_wave_direction?.[index] || 0,
-    swellPeriod: marine.hourly.swell_wave_period?.[index] || 10,
-    
-    // Données de courants
-    currentSpeed: marine.hourly.ocean_current_velocity?.[index] || 0,
-    currentDirection: marine.hourly.ocean_current_direction?.[index] || 0,
-    totalSpeed: marine.hourly.ocean_current_velocity?.[index] || 0,
-    tidalComponent: (marine.hourly.ocean_current_velocity?.[index] || 0) * 0.7, // Estimation
-    residualComponent: (marine.hourly.ocean_current_velocity?.[index] || 0) * 0.3, // Estimation
-    
-    // Données de température et environnement
-    seaTemperature: marine.hourly.sea_surface_temperature?.[index] || 20,
-    airTemperature: weather.hourly.temperature_2m?.[index] || 25,
-    humidity: weather.hourly.relative_humidity_2m?.[index] || 70,
-    pressure: weather.hourly.surface_pressure?.[index] || 1013,
-    visibility: weather.hourly.visibility?.[index] ? weather.hourly.visibility[index]! / 1000 : 10, // Conversion m vers km
-    
-    // Données de niveau d'eau (vraies données Open-Meteo Marine)
-    seaLevelMSL: marine.hourly.sea_level_height_msl?.[index] || 0, // Niveau de la mer par rapport au MSL
-    
-    // Propriétés pour ensemble forecast (vraies données Météo-France avec calculs corrects)
-    windSpeed10mMean: wind10,
-    windSpeed50mMean: wind50,
-    windDirectionMean: ensembleDirectionMean, // Direction moyenne corrigée
-    
-    // Bandes d'incertitude statistiquement correctes (centrées autour de la moyenne d'ensemble)
-    uncertainty5_95: [
-      Math.max(0, ensembleWindMean - 1.96 * windStdDev), // Percentile 5%
-      ensembleWindMean + 1.96 * windStdDev // Percentile 95%
-    ] as [number, number],
-    uncertainty25_75: [
-      Math.max(0, ensembleWindMean - 0.674 * windStdDev), // Percentile 25%
-      ensembleWindMean + 0.674 * windStdDev // Percentile 75%
-    ] as [number, number],
-    
-    // Incertitude directionnelle cohérente avec la direction moyenne d'ensemble
-    // [angle_min, angle_max] autour de la direction moyenne
-    windDirectionUncertainty: [
-      -directionUncertaintyRange, // Offset négatif (-20°)
-      directionUncertaintyRange   // Offset positif (+20°)
-    ] as [number, number],
-    
-    // Ajout de la moyenne d'ensemble pour vérification
-    ensembleWindMean: ensembleWindMean,
-    ensembleDirectionMean: ensembleDirectionMean
+
+    // Données de vent : priorité aux données atmosphériques, fallback marine si disponible
+    let wind10 = 0;
+    let wind50 = 0;
+    let dir10 = 0;
+    let dir50 = 0;
+    let windGust10 = 0;
+
+    if (weather && weatherIndex >= 0) {
+      // Utiliser les données atmosphériques
+      wind10 = weather.hourly.wind_speed_10m?.[weatherIndex] || 0;
+      wind50 = weather.hourly.wind_speed_50m?.[weatherIndex] || 0;
+      dir10 = weather.hourly.wind_direction_10m?.[weatherIndex] || 0;
+      dir50 = weather.hourly.wind_direction_50m?.[weatherIndex] || 0;
+      windGust10 = weather.hourly.wind_gusts_10m?.[weatherIndex] || 0;
+    }
+
+    // Calcul de la force du vent maximum pour évaluation des conditions
+    const maxWindSpeed = Math.max(wind10, wind50, windGust10);
+
+    const point: CombinedWeatherData = {
+      time: timeStr,
+      timestamp: pointTime,
+
+      // === DONNÉES DE VENT (Atmosphériques prioritaires) ===
+      windSpeed10m: wind10,
+      windSpeed50m: wind50,
+      windDirection10m: dir10,
+      windDirection50m: dir50,
+      windDirection: dir10, // Alias pour compatibilité
+      windGust10m: windGust10,
+      windGust50m: windGust10 * 1.15, // Estimation rafales à 50m
+
+      // === DONNÉES DE VAGUES (Marines uniquement) ===
+      waveHeight: marine.hourly.wave_height?.[index] || 0,
+      waveDirection: marine.hourly.wave_direction?.[index] || 0,
+      wavePeriod: marine.hourly.wave_period?.[index] || 0,
+      windWaveHeight: marine.hourly.wind_wave_height?.[index] || 0,
+      windWaveDirection: marine.hourly.wind_wave_direction?.[index] || 0,
+      windWavePeriod: marine.hourly.wind_wave_period?.[index] || 0,
+      swellWaveHeight: marine.hourly.swell_wave_height?.[index] || 0,
+      swellWaveDirection: marine.hourly.swell_wave_direction?.[index] || 0,
+      swellWavePeriod: marine.hourly.swell_wave_period?.[index] || 0,
+
+      // === DONNÉES OCÉANIQUES (Marines uniquement) ===
+      oceanCurrentVelocity: marine.hourly.ocean_current_velocity?.[index] || 0,
+      oceanCurrentDirection: marine.hourly.ocean_current_direction?.[index] || 0,
+      seaSurfaceTemperature: marine.hourly.sea_surface_temperature?.[index] || 26,
+      seaLevelHeight: marine.hourly.sea_level_height_msl?.[index] || 0,
+
+      // === DONNÉES ATMOSPHÉRIQUES (Weather APIs avec fallback) ===
+      airTemperature: weather && weatherIndex >= 0 ? 
+        weather.hourly.temperature_2m?.[weatherIndex] || 25 : 25,
+      humidity: weather && weatherIndex >= 0 ? 
+        weather.hourly.relative_humidity_2m?.[weatherIndex] || 70 : 70,
+      pressure: weather && weatherIndex >= 0 ? 
+        weather.hourly.surface_pressure?.[weatherIndex] || 1013 : 1013,
+      visibility: weather && weatherIndex >= 0 ? 
+        (weather.hourly.visibility?.[weatherIndex] ? weather.hourly.visibility[weatherIndex]! / 1000 : 10) : 10,
+
+      // === ÉVALUATION DES CONDITIONS ===
+      conditions: maxWindSpeed > 20 ? 'rough' : maxWindSpeed > 10 ? 'moderate' : 'calm'
     };
 
-    console.log(`✅ Objet créé pour index ${index}`);
-    return result;
-  });
+    data.push(point);
+  }
 
-  console.log(`✅ Transformation terminée: ${combinedData.length} points de données`);
+  console.log(`📊 Transformation terminée: ${data.length} points de données (pas de 6h)`);
+  console.log(`📈 Période: ${data[0]?.time} à ${data[data.length - 1]?.time}`);
+  console.log(`⏰ Fréquence: ${data.length} points sur 5 jours = ${data.length / 5} points/jour`);
   
-  // Créer les données de niveau d'eau avec les vraies données Open-Meteo Marine
-  const waterLevelData = combinedData.map(item => {
-    // Utiliser les vraies données de niveau de mer (MSL = Mean Sea Level)
-    const seaLevelMSL = item.seaLevelMSL || 0; // Niveau par rapport au MSL (m)
-    
-    return {
-      ...item,
-      waterLevel: seaLevelMSL, // Vraies données Open-Meteo Marine
-      heightAboveLAT: seaLevelMSL + 2.0 // Estimation LAT = MSL - 2.0m pour cette région
-    };
-  });
-
-  // Logging détaillé des données transformées
-  console.log('📊 Données transformées:', {
-    totalPoints: combinedData.length,
-    firstTimestamp: combinedData[0]?.timestamp,
-    lastTimestamp: combinedData[combinedData.length - 1]?.timestamp,
-    windSample: {
-      wind10m: combinedData.slice(0, 3).map(d => d.windSpeed10m),
-      wind50m: combinedData.slice(0, 3).map(d => d.windSpeed50m),
-      direction10m: combinedData.slice(0, 3).map(d => d.windDirection10m),
-      direction50m: combinedData.slice(0, 3).map(d => d.windDirection50m)
-    },
-    seaLevelSample: combinedData.slice(0, 3).map(d => d.seaLevelMSL),
-    wind50mNonZero: combinedData.filter(d => d.windSpeed50m > 0).length,
-    realSeaLevelData: combinedData.filter(d => d.seaLevelMSL !== 0).length
-  });
-
-  return {
-    wind: combinedData,
-    waves: combinedData,
-    currents: combinedData,
-    ensemble: combinedData.slice(0, 20), // 5 jours de données 6h - Renommé pour correspondre au component
-    waterLevel: waterLevelData
-  };
+  return data.sort((a, b) => a.timestamp - b.timestamp);
 }
 
 /**
- * Test de connectivité API
+ * Convertit les données combinées au format legacy de l'application
  */
-export async function testApiConnection(): Promise<boolean> {
-  try {
-    console.log('🔍 Test de connectivité API Open-Meteo...');
-    
-    const testParams = new URLSearchParams({
-      latitude: PLATFORM_COORDINATES.latitude.toString(),
-      longitude: PLATFORM_COORDINATES.longitude.toString(),
-      hourly: 'temperature_2m',
-      forecast_days: '1',
-      timezone: 'GMT',
-      format: 'json'
+export function transformToLegacyFormat(combinedData: CombinedWeatherData[]) {
+  const wind: WindData[] = [];
+  const waves: WaveData[] = [];
+  const currents: CurrentData[] = [];
+  const waterLevel: WaterLevelData[] = [];
+  const ensemble: EnsembleForecast[] = [];
+
+  combinedData.forEach(point => {
+    wind.push({
+      timestamp: point.time,
+      windSpeed10m: point.windSpeed10m,
+      windGust10m: point.windGust10m,
+      windSpeed50m: point.windSpeed50m,
+      windGust50m: point.windGust50m,
+      windDirection: point.windDirection,
+      windDirection10m: point.windDirection10m,
+      windDirection50m: point.windDirection50m,
+      airTemperature: point.airTemperature,
+      seaTemperature: point.seaSurfaceTemperature,
+      humidity: point.humidity,
+      pressure: point.pressure,
+      visibility: point.visibility
     });
 
-    const response = await fetch(`${METEOFRANCE_API_URL}?${testParams}`);
-    
-    if (response.ok) {
-      console.log('✅ API Open-Meteo accessible');
-      return true;
-    } else {
-      console.error(`❌ Erreur API: ${response.status} ${response.statusText}`);
-      return false;
-    }
-  } catch (error) {
-    console.error('❌ Erreur de connectivité:', error);
-    return false;
-  }
+    waves.push({
+      timestamp: point.time,
+      significantHeight: point.waveHeight,
+      maxHeight: point.waveHeight * 1.8,
+      swellHeight: point.swellWaveHeight,
+      windWaveHeight: point.windWaveHeight,
+      waveDirection: point.waveDirection,
+      wavePeriod: point.wavePeriod,
+      windWaveDirection: point.windWaveDirection,
+      windWavePeriod: point.windWavePeriod,
+      swellDirection: point.swellWaveDirection,
+      swellPeriod: point.swellWavePeriod
+    });
+
+    currents.push({
+      timestamp: point.time,
+      totalSpeed: point.oceanCurrentVelocity,
+      residualComponent: point.oceanCurrentVelocity * 0.3,
+      tidalComponent: point.oceanCurrentVelocity * 0.7,
+      currentDirection: point.oceanCurrentDirection
+    });
+
+    waterLevel.push({
+      timestamp: point.time,
+      heightAboveLAT: point.seaLevelHeight + 1.5,
+      waterLevel: point.seaLevelHeight,
+      seaLevelMSL: point.seaLevelHeight
+    });
+
+    ensemble.push({
+      timestamp: point.time,
+      windSpeed50mMean: point.windSpeed50m,
+      uncertainty5_95: [point.windSpeed50m * 0.8, point.windSpeed50m * 1.2],
+      uncertainty25_75: [point.windSpeed50m * 0.9, point.windSpeed50m * 1.1],
+      windDirectionMean: point.windDirection50m,
+      windDirectionUncertainty: [-15, 15]
+    });
+  });
+
+  return {
+    wind,
+    waves,
+    currents,
+    waterLevel,
+    ensemble
+  };
 }

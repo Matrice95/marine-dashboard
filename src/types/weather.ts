@@ -22,6 +22,14 @@ export interface WindData {
   windSpeed50m: number; // vitesse vent moyen à 50m (kt)
   windGust50m: number; // rafales à 50m (kt)
   windDirection: number; // direction du vent en degrés
+  windDirection10m: number; // direction du vent à 10m en degrés
+  windDirection50m: number; // direction du vent à 50m en degrés
+  // Nouvelles données environnementales d'Open-Meteo Marine
+  airTemperature: number; // température de l'air (°C)
+  seaTemperature: number; // température de la mer (°C)
+  humidity: number; // humidité relative (%)
+  pressure: number; // pression atmosphérique (hPa)
+  visibility: number; // visibilité (km)
 }
 
 export interface WaveData {
@@ -32,6 +40,11 @@ export interface WaveData {
   windWaveHeight: number; // houle de vent (m)
   waveDirection: number; // direction des vagues en degrés
   wavePeriod: number; // période des vagues (Tz) en secondes
+  // Nouvelles données détaillées des vagues
+  windWaveDirection: number; // direction des vagues de vent
+  windWavePeriod: number; // période des vagues de vent
+  swellDirection: number; // direction de la houle
+  swellPeriod: number; // période de la houle
 }
 
 export interface CurrentData {
@@ -45,6 +58,8 @@ export interface CurrentData {
 export interface WaterLevelData {
   timestamp: string;
   heightAboveLAT: number; // hauteur au-dessus du LAT (m)
+  waterLevel: number; // niveau d'eau (m)
+  seaLevelMSL: number; // niveau de la mer par rapport au MSL (m)
 }
 
 export interface EnsembleForecast {

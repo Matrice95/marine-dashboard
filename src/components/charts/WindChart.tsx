@@ -53,7 +53,7 @@ export const WindChart: React.FC<WindChartProps> = ({ data, className = '' }) =>
     datasets: [
       {
         label: t('chart.windMean10m'),
-        data: data.map(item => item.windSpeed10m),
+        data: data.map(item => WeatherUtils.msToKnots(item.windSpeed10m)),
         borderColor: '#000000',
         backgroundColor: '#000000',
         borderWidth: 2,
@@ -62,7 +62,7 @@ export const WindChart: React.FC<WindChartProps> = ({ data, className = '' }) =>
       },
       {
         label: t('chart.windGust10m'),
-        data: data.map(item => item.windGust10m),
+        data: data.map(item => WeatherUtils.msToKnots(item.windGust10m)),
         borderColor: '#404040',
         backgroundColor: '#404040',
         borderWidth: 2,
@@ -72,7 +72,7 @@ export const WindChart: React.FC<WindChartProps> = ({ data, className = '' }) =>
       },
       {
         label: t('chart.windMean50m'),
-        data: data.map(item => item.windSpeed50m),
+        data: data.map(item => WeatherUtils.msToKnots(item.windSpeed50m)),
         borderColor: '#3b82f6',
         backgroundColor: '#3b82f6',
         borderWidth: 2,
@@ -81,7 +81,7 @@ export const WindChart: React.FC<WindChartProps> = ({ data, className = '' }) =>
       },
       {
         label: t('chart.windGust50m'),
-        data: data.map(item => item.windGust50m),
+        data: data.map(item => WeatherUtils.msToKnots(item.windGust50m)),
         borderColor: '#3b82f6',
         backgroundColor: '#3b82f6',
         borderWidth: 2,

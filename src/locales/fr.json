@@ -48,6 +48,8 @@
     "parameters": {
       "windSpeed": "Vitesse du vent",
       "windGust": "Rafales",
+      "windSpeed50m": "Vent Max 50m",
+      "windGust50m": "Rafales 50m",
       "waveHeight": "Hauteur des vagues",
       "seaTemperature": "Température Eau",
       "airTemperature": "Température Air",
@@ -62,6 +64,8 @@
     },
     "descriptions": {
       "surface10m": "Surface (10m)",
+      "wind50m": "Altitude 50m",
+      "gust50m": "Rafales à 50m",
       "maxInstant": "Maximum instantané",
       "significantHeight": "Hauteur significative",
       "seaSurface": "Surface de la mer",
@@ -294,7 +298,7 @@
     }
   },
   "footer": {
-    "title": "Dashboard Météorologique Maritime - Données simulées pour démonstration",
+    "title": "Dashboard Météorologique Maritime - Données Open-Meteo Marine",
     "autoUpdate": "Mise à jour automatique toutes les 10 minutes"
   }
 }

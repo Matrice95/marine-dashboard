@@ -48,6 +48,8 @@
     "parameters": {
       "windSpeed": "Wind Speed",
       "windGust": "Wind Gusts",
+      "windSpeed50m": "Max Wind 50m",
+      "windGust50m": "Gusts 50m",
       "waveHeight": "Wave Height",
       "seaTemperature": "Sea Temperature",
       "airTemperature": "Air Temperature",
@@ -62,6 +64,8 @@
     },
     "descriptions": {
       "surface10m": "Surface (10m)",
+      "wind50m": "Altitude 50m",
+      "gust50m": "Gusts at 50m",
       "maxInstant": "Maximum instant",
       "significantHeight": "Significant height",
       "seaSurface": "Sea surface",

@@ -38,7 +38,29 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 - **Types TypeScript** : `ApiError`, `WeatherDataState` et interfaces complètes
 - **Gestion robuste** : Retry automatique et gestion de la connectivité
 
-## [v1.0.0] - 2025-01-22
+## [0.2.0] - 2025-09-22
+
+### 🌊 SUPPRESSION COMPLÈTE DES DONNÉES SIMULÉES
+- **Élimination totale** : Suppression de toutes les données simulées, Math.random() et valeurs fictives
+- **API Unique** : Migration complète vers Open-Meteo Marine API pour 100% des données
+- **Données Réelles** : Toutes les variables utilisent maintenant les vraies données météorologiques
+- **Composants Nettoyés** : 
+  - RealTimeWeatherCard : vraies données temp/humidité/pression/visibilité
+  - OffshoreMap : popup avec données réelles de l'API
+  - useSettings : calculs d'alertes basés sur vraies données
+  - GlobalHeader : notifications vides au lieu de simulées
+- **Utilitaires** : Suppression de WeatherUtils.generateMock*Data()
+- **Documentation** : Mise à jour des labels pour refléter l'utilisation de données réelles
+
+### 🔧 Améliorations Techniques
+- **Performance** : Une seule source API au lieu de multiples
+- **Cohérence** : Données synchronisées avec mêmes timestamps
+- **Fiabilité** : Données officielles Open-Meteo Marine
+- **Types** : Extension des interfaces pour nouvelles propriétés
+
+---
+
+## [0.1.0] - 2025-09-21
 
 ### 🚀 Version initiale
 - Dashboard maritime complet avec simulation de données

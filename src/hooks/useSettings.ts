@@ -221,12 +221,15 @@ export const useSettings = () => {
         levels.push(getAlertLevel('currentSpeed', ((latest.currents as Record<string, unknown>).totalSpeed as number) * 1.943844)); // conversion m/s to kt
       }
 
-      // Données simulées pour les autres paramètres
-      levels.push(getAlertLevel('visibility', 8 + Math.random() * 7));
-      levels.push(getAlertLevel('seaTemperature', 18 + Math.random() * 4));
-      levels.push(getAlertLevel('airTemperature', 20 + Math.random() * 6));
-      levels.push(getAlertLevel('humidity', 60 + Math.random() * 30));
-      levels.push(getAlertLevel('pressure', 1010 + Math.random() * 20));
+      // Utiliser les vraies données Open-Meteo Marine pour les autres paramètres
+      if (latest.wind) {
+        const windData = latest.wind as Record<string, unknown>;
+        levels.push(getAlertLevel('visibility', windData.visibility as number));
+        levels.push(getAlertLevel('seaTemperature', windData.seaTemperature as number));
+        levels.push(getAlertLevel('airTemperature', windData.airTemperature as number));
+        levels.push(getAlertLevel('humidity', windData.humidity as number));
+        levels.push(getAlertLevel('pressure', windData.pressure as number));
+      }
 
       // Retourner le niveau le plus élevé
       if (levels.includes('critical')) return 'critical';
