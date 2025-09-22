@@ -5,9 +5,7 @@ import {
   X, 
   Wind, 
   Waves, 
-  Thermometer, 
   Eye, 
-  Droplets, 
   Gauge,
   Navigation,
   Activity,
@@ -18,32 +16,7 @@ import {
   CheckCircle
 } from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
-
-interface ThresholdConfig {
-  low: number;
-  medium: number;
-  high: number;
-  critical: number;
-  unit: string;
-  recommendations: {
-    low: string;
-    medium: string;
-    high: string;
-    critical: string;
-  };
-}
-
-interface SettingsData {
-  windSpeed: ThresholdConfig;
-  windGust: ThresholdConfig;
-  waveHeight: ThresholdConfig;
-  visibility: ThresholdConfig;
-  currentSpeed: ThresholdConfig;
-  seaTemperature: ThresholdConfig;
-  airTemperature: ThresholdConfig;
-  humidity: ThresholdConfig;
-  pressure: ThresholdConfig;
-}
+import { SettingsData, ThresholdConfig } from '@/hooks/useSettings';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -52,99 +25,6 @@ interface SettingsModalProps {
   currentSettings?: SettingsData;
 }
 
-const defaultSettings: SettingsData = {
-  windSpeed: {
-    low: 10, medium: 20, high: 30, critical: 40,
-    unit: 'kt',
-    recommendations: {
-      low: 'Conditions normales - Navigation sécurisée',
-      medium: 'Attention - Surveiller les conditions',
-      high: 'Vigilance renforcée - Limiter les activités extérieures',
-      critical: 'DANGER - Évacuation recommandée'
-    }
-  },
-  windGust: {
-    low: 15, medium: 25, high: 35, critical: 45,
-    unit: 'kt',
-    recommendations: {
-      low: 'Rafales modérées - Pas de restriction',
-      medium: 'Rafales notables - Prudence sur les ponts',
-      high: 'Rafales dangereuses - Éviter les zones exposées',
-      critical: 'Rafales extrêmes - Confinement obligatoire'
-    }
-  },
-  waveHeight: {
-    low: 1, medium: 2, high: 3, critical: 4,
-    unit: 'm',
-    recommendations: {
-      low: 'Mer calme - Toutes activités autorisées',
-      medium: 'Mer agitée - Prudence lors des transferts',
-      high: 'Mer forte - Suspendre les opérations sensibles',
-      critical: 'Mer très forte - Arrêt de toutes activités'
-    }
-  },
-  visibility: {
-    low: 10, medium: 5, high: 2, critical: 1,
-    unit: 'km',
-    recommendations: {
-      low: 'Visibilité excellente - Pas de restriction',
-      medium: 'Visibilité réduite - Renforcer la veille',
-      high: 'Visibilité faible - Navigation assistée uniquement',
-      critical: 'Visibilité nulle - Arrêt de la navigation'
-    }
-  },
-  currentSpeed: {
-    low: 1, medium: 2, high: 3, critical: 4,
-    unit: 'kt',
-    recommendations: {
-      low: 'Courants faibles - Navigation normale',
-      medium: 'Courants modérés - Adapter la trajectoire',
-      high: 'Courants forts - Prudence extrême',
-      critical: 'Courants dangereux - Éviter les manœuvres'
-    }
-  },
-  seaTemperature: {
-    low: 15, medium: 10, high: 5, critical: 0,
-    unit: '°C',
-    recommendations: {
-      low: 'Température normale - Pas de précaution spéciale',
-      medium: 'Eau froide - Équipements de protection',
-      high: 'Eau très froide - Limitation du temps d\'exposition',
-      critical: 'Eau glaciale - Interdiction de mise à l\'eau'
-    }
-  },
-  airTemperature: {
-    low: 35, medium: 40, high: 45, critical: 50,
-    unit: '°C',
-    recommendations: {
-      low: 'Température acceptable - Surveillance hydratation',
-      medium: 'Forte chaleur - Pauses fréquentes',
-      high: 'Chaleur excessive - Travail par rotation',
-      critical: 'Canicule - Arrêt des travaux extérieurs'
-    }
-  },
-  humidity: {
-    low: 30, medium: 70, high: 85, critical: 95,
-    unit: '%',
-    recommendations: {
-      low: 'Air sec - Risque de déshydratation',
-      medium: 'Humidité normale - Confort acceptable',
-      high: 'Forte humidité - Inconfort, réduire l\'effort',
-      critical: 'Humidité extrême - Risque de coup de chaleur'
-    }
-  },
-  pressure: {
-    low: 1000, medium: 980, high: 960, critical: 940,
-    unit: 'hPa',
-    recommendations: {
-      low: 'Pression stable - Conditions météo favorables',
-      medium: 'Baisse de pression - Surveiller l\'évolution',
-      high: 'Forte baisse - Tempête probable',
-      critical: 'Effondrement - Cyclone imminent'
-    }
-  }
-};
-
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
   onClose,
@@ -152,8 +32,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   currentSettings
 }) => {
   const { t } = useTranslation();
-  const [settings, setSettings] = useState<SettingsData>(currentSettings || defaultSettings);
-  const [activeTab, setActiveTab] = useState<keyof SettingsData>('windSpeed');
+  const [settings, setSettings] = useState<SettingsData>(currentSettings || {} as SettingsData);
+  const [activeTab, setActiveTab] = useState<keyof SettingsData>('windSpeed10m');
   const [hasChanges, setHasChanges] = useState(false);
 
   useEffect(() => {
@@ -196,8 +76,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   const resetToDefaults = () => {
-    setSettings(defaultSettings);
-    setHasChanges(true);
+    if (currentSettings) {
+      setSettings(currentSettings);
+      setHasChanges(true);
+    }
   };
 
   const handleSave = () => {
@@ -208,17 +90,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const getParameterConfig = (key: keyof SettingsData) => {
     const configs = {
-      windSpeed: { icon: Wind, label: 'Vitesse du vent', color: 'blue' },
-      windGust: { icon: Activity, label: 'Rafales', color: 'indigo' },
+      // Nouveaux paramètres de vent
+      windSpeed10m: { icon: Wind, label: 'Vent moyen à 10m', color: 'blue' },
+      windSpeed50m: { icon: Wind, label: 'Vent moyen à 50m', color: 'blue' },
+      windGust10m: { icon: Activity, label: 'Rafales à 10m', color: 'indigo' },
+      windGust50m: { icon: Activity, label: 'Rafales à 50m', color: 'indigo' },
+      // Paramètres de vagues
       waveHeight: { icon: Waves, label: 'Hauteur des vagues', color: 'cyan' },
-      visibility: { icon: Eye, label: 'Visibilité', color: 'purple' },
+      waveHeightMax: { icon: Waves, label: 'Hauteur max des vagues', color: 'cyan' },
+      swellHeight: { icon: Waves, label: 'Hauteur de houle', color: 'teal' },
+      windWaveHeight: { icon: Waves, label: 'Vagues de vent', color: 'sky' },
+      // Paramètres de courants
       currentSpeed: { icon: Navigation, label: 'Vitesse des courants', color: 'green' },
-      seaTemperature: { icon: Thermometer, label: 'Température mer', color: 'blue' },
-      airTemperature: { icon: Thermometer, label: 'Température air', color: 'orange' },
-      humidity: { icon: Droplets, label: 'Humidité', color: 'teal' },
-      pressure: { icon: Gauge, label: 'Pression', color: 'gray' }
+      currentResidual: { icon: Navigation, label: 'Courant résiduel', color: 'green' },
+      currentTidal: { icon: Navigation, label: 'Courant de marée', color: 'emerald' },
+      // Autres paramètres
+      seaLevel: { icon: Gauge, label: 'Niveau de la mer', color: 'blue' },
+      visibility: { icon: Eye, label: 'Visibilité', color: 'purple' },
+      fogRisk: { icon: Eye, label: 'Risque brouillard', color: 'slate' },
+      // Anciens paramètres pour compatibilité
+      windSpeed: { icon: Wind, label: 'Vitesse du vent', color: 'blue' },
+      windGust: { icon: Activity, label: 'Rafales', color: 'indigo' }
     };
-    return configs[key];
+    return configs[key] || { icon: AlertTriangle, label: key, color: 'gray' };
   };
 
   const getLevelColor = (level: string) => {
@@ -327,7 +221,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <div key={level} className={`p-4 rounded-lg border ${getLevelColor(level)}`}>
                         <div className="flex items-center gap-2 mb-2">
                           {getLevelIcon(level)}
-                          <span className="font-medium capitalize">
+                          <span className="font-bold text-black capitalize">
                             {level === 'low' ? 'Faible' : 
                              level === 'medium' ? 'Modéré' :
                              level === 'high' ? 'Élevé' : 'Critique'}
@@ -338,9 +232,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             type="number"
                             value={currentParam[level]}
                             onChange={(e) => updateThreshold(activeTab, level, parseFloat(e.target.value) || 0)}
-                            className="w-20 px-3 py-2 border border-gray-300 rounded-lg text-center"
+                            className="w-20 px-3 py-2 border border-gray-300 rounded-lg text-center font-bold text-black bg-white"
                           />
-                          <span className="text-gray-600">{currentParam.unit}</span>
+                          <span className="text-black font-semibold">{currentParam.unit}</span>
                         </div>
                       </div>
                     ))}
@@ -355,7 +249,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <div key={level} className={`p-4 rounded-lg border ${getLevelColor(level)}`}>
                         <div className="flex items-center gap-2 mb-2">
                           {getLevelIcon(level)}
-                          <span className="font-medium capitalize">
+                          <span className="font-bold text-black capitalize">
                             {level === 'low' ? 'Faible' : 
                              level === 'medium' ? 'Modéré' :
                              level === 'high' ? 'Élevé' : 'Critique'}
@@ -364,7 +258,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <textarea
                           value={currentParam.recommendations[level]}
                           onChange={(e) => updateRecommendation(activeTab, level, e.target.value)}
-                          className="w-full p-2 border border-gray-300 rounded-lg text-sm resize-none"
+                          className="w-full p-2 border border-gray-300 rounded-lg text-sm resize-none font-medium text-black bg-white placeholder-gray-500"
                           rows={2}
                           placeholder="Entrez la recommandation..."
                         />

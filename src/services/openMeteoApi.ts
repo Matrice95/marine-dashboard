@@ -601,6 +601,8 @@ export function transformToLegacyFormat(combinedData: CombinedWeatherData[]) {
       totalSpeed: point.oceanCurrentVelocity,
       residualComponent: point.oceanCurrentVelocity * 0.3,
       tidalComponent: point.oceanCurrentVelocity * 0.7,
+      residualSpeed: point.oceanCurrentVelocity * 0.3, // Alias pour residualComponent
+      tidalSpeed: point.oceanCurrentVelocity * 0.7, // Alias pour tidalComponent
       currentDirection: point.oceanCurrentDirection
     });
 

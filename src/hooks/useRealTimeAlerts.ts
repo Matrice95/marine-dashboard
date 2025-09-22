@@ -55,61 +55,97 @@ export const useRealTimeAlerts = (): RealTimeAlerts => {
       };
     }
 
-    // Analyser chaque paramètre critique
+    // Analyser chaque paramètre critique selon les nouvelles spécifications
     const parameters = [
+      // Paramètres de vent
       {
-        key: 'windSpeed' as const,
+        key: 'windSpeed10m' as const,
         value: wind.windSpeed10m,
-        unit: 'kt',
-        label: 'Vitesse du vent'
+        unit: 'm/s',
+        label: 'Vent moyen à 10 m'
       },
       {
-        key: 'windGust' as const,
-        value: wind.windGust10m,
-        unit: 'kt',
-        label: 'Rafales'
+        key: 'windSpeed50m' as const,
+        value: wind.windSpeed50m,
+        unit: 'm/s',
+        label: 'Vent moyen à 50 m'
       },
+      {
+        key: 'windGust10m' as const,
+        value: wind.windGust10m,
+        unit: 'm/s',
+        label: 'Rafales à 10 m'
+      },
+      {
+        key: 'windGust50m' as const,
+        value: wind.windGust50m,
+        unit: 'm/s',
+        label: 'Rafales à 50 m'
+      },
+      // Paramètres de vagues
       {
         key: 'waveHeight' as const,
         value: waves.significantHeight,
         unit: 'm',
-        label: 'Hauteur des vagues'
+        label: 'Hauteur significative des vagues'
       },
+      {
+        key: 'waveHeightMax' as const,
+        value: waves.maxHeight,
+        unit: 'm',
+        label: 'Hauteur maximale estimée des vagues'
+      },
+      {
+        key: 'swellHeight' as const,
+        value: waves.swellHeight,
+        unit: 'm',
+        label: 'Hauteur de houle (swell Hs)'
+      },
+      {
+        key: 'windWaveHeight' as const,
+        value: waves.windWaveHeight,
+        unit: 'm',
+        label: 'Hauteur des vagues de vent (Wind wave Hs)'
+      },
+      // Paramètres de courants
       {
         key: 'currentSpeed' as const,
-        value: currents.totalSpeed * 1.943844, // m/s to kt
-        unit: 'kt',
-        label: 'Courants marins'
+        value: currents.totalSpeed,
+        unit: 'm/s',
+        label: 'Vitesse totale des courants marins'
       },
       {
-        key: 'seaTemperature' as const,
-        value: wind.seaTemperature,
-        unit: '°C',
-        label: 'Température mer'
+        key: 'currentResidual' as const,
+        value: currents.residualComponent,
+        unit: 'm/s',
+        label: 'Composante résiduelle des courants'
       },
       {
-        key: 'airTemperature' as const,
-        value: wind.airTemperature,
-        unit: '°C',
-        label: 'Température air'
+        key: 'currentTidal' as const,
+        value: currents.tidalComponent,
+        unit: 'm/s',
+        label: 'Composante de marée des courants'
       },
+      // Niveau de la mer
       {
-        key: 'humidity' as const,
-        value: wind.humidity,
-        unit: '%',
-        label: 'Humidité'
+        key: 'seaLevel' as const,
+        value: wind.seaLevel || 0,
+        unit: 'm',
+        label: 'Niveau de la mer (toutes composantes)'
       },
-      {
-        key: 'pressure' as const,
-        value: wind.pressure,
-        unit: 'hPa',
-        label: 'Pression'
-      },
+      // Visibilité
       {
         key: 'visibility' as const,
         value: wind.visibility,
         unit: 'km',
         label: 'Visibilité'
+      },
+      // Risque brouillard (calculé basé sur visibilité et humidité)
+      {
+        key: 'fogRisk' as const,
+        value: wind.visibility < 5 && wind.humidity > 85 ? 1 : 0,
+        unit: '',
+        label: 'Risque brouillard'
       }
     ];
 

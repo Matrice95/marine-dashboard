@@ -297,9 +297,6 @@ export const RealTimeWeatherCard: React.FC<{ className?: string }> = ({
                 ? lastUpdate.toLocaleTimeString('fr-FR') 
                 : new Date(latestWind.timestamp).toLocaleTimeString('fr-FR')
             }
-            <span className="ml-2 text-xs bg-green-100 text-green-600 px-2 py-1 rounded">
-              ⚡ TEMPS RÉEL - {new Date(latestWind.timestamp).toLocaleDateString('fr-FR')} à {new Date(latestWind.timestamp).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
-            </span>
           </div>
         </div>
         <p className="text-gray-600 mt-2">

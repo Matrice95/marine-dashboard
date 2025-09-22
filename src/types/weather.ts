@@ -30,6 +30,7 @@ export interface WindData {
   humidity: number; // humidité relative (%)
   pressure: number; // pression atmosphérique (hPa)
   visibility: number; // visibilité (km)
+  seaLevel?: number; // niveau de la mer (m)
 }
 
 export interface WaveData {
@@ -50,6 +51,8 @@ export interface WaveData {
 export interface CurrentData {
   timestamp: string;
   totalSpeed: number; // vitesse totale du courant (m/s)
+  residualSpeed: number; // composante résiduelle (m/s) - alias pour residualComponent
+  tidalSpeed: number; // composante de marée (m/s) - alias pour tidalComponent
   residualComponent: number; // composante résiduelle (m/s)
   tidalComponent: number; // composante de marée (m/s)
   currentDirection: number; // direction du courant en degrés

@@ -278,7 +278,8 @@ export function useCurrentWeatherData() {
           seaTemperature: result.currentData.seaSurfaceTemperature,
           humidity: result.currentData.humidity,
           pressure: result.currentData.pressure,
-          visibility: result.currentData.visibility
+          visibility: result.currentData.visibility,
+          seaLevel: result.currentData.seaLevelHeight // Ajouter le niveau de la mer
         }],
         waves: [{
           timestamp: result.currentData.time,
@@ -298,6 +299,8 @@ export function useCurrentWeatherData() {
           totalSpeed: result.currentData.oceanCurrentVelocity,
           residualComponent: result.currentData.oceanCurrentVelocity * 0.7,
           tidalComponent: result.currentData.oceanCurrentVelocity * 0.3,
+          residualSpeed: result.currentData.oceanCurrentVelocity * 0.7, // Alias pour résiduel
+          tidalSpeed: result.currentData.oceanCurrentVelocity * 0.3, // Alias pour marée
           currentDirection: result.currentData.oceanCurrentDirection
         }],
         waterLevel: [{
@@ -333,8 +336,8 @@ export function useCurrentWeatherData() {
     console.log('🔴 TEMPS RÉEL: Initialisation hook données actuelles');
     fetchCurrentData();
     
-    // Rafraîchissement plus fréquent pour le temps réel (toutes les 2 minutes)
-    const interval = setInterval(fetchCurrentData, 2 * 60 * 1000);
+    // Rafraîchissement pour le temps réel (toutes les 15 minutes)
+    const interval = setInterval(fetchCurrentData, 15 * 60 * 1000);
     
     return () => {
       clearInterval(interval);

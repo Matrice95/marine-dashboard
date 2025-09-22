@@ -17,18 +17,175 @@ export interface ThresholdConfig {
 }
 
 export interface SettingsData {
+  // Paramètres de vent
+  windSpeed10m: ThresholdConfig;
+  windSpeed50m: ThresholdConfig;
+  windGust10m: ThresholdConfig;
+  windGust50m: ThresholdConfig;
+  // Paramètres de vagues
+  waveHeight: ThresholdConfig;
+  waveHeightMax: ThresholdConfig;
+  swellHeight: ThresholdConfig;
+  windWaveHeight: ThresholdConfig;
+  // Paramètres de courants
+  currentSpeed: ThresholdConfig;
+  currentResidual: ThresholdConfig;
+  currentTidal: ThresholdConfig;
+  // Autres paramètres
+  seaLevel: ThresholdConfig;
+  visibility: ThresholdConfig;
+  fogRisk: ThresholdConfig;
+  // Anciens paramètres pour compatibilité
   windSpeed: ThresholdConfig;
   windGust: ThresholdConfig;
-  waveHeight: ThresholdConfig;
-  visibility: ThresholdConfig;
-  currentSpeed: ThresholdConfig;
-  seaTemperature: ThresholdConfig;
-  airTemperature: ThresholdConfig;
-  humidity: ThresholdConfig;
-  pressure: ThresholdConfig;
 }
 
 const defaultSettings: SettingsData = {
+  // Nouveaux paramètres de vent
+  windSpeed10m: {
+    low: 5, medium: 10, high: 15, critical: 20,
+    unit: 'm/s',
+    recommendations: {
+      low: 'Vent faible - Conditions normales',
+      medium: 'Vent modéré - Surveiller les conditions',
+      high: 'Vent fort - Prudence renforcée',
+      critical: 'Vent violent - Danger imminent'
+    }
+  },
+  windSpeed50m: {
+    low: 7, medium: 12, high: 18, critical: 25,
+    unit: 'm/s',
+    recommendations: {
+      low: 'Vent faible en altitude - Conditions normales',
+      medium: 'Vent modéré en altitude - Surveiller',
+      high: 'Vent fort en altitude - Prudence',
+      critical: 'Vent violent en altitude - Danger'
+    }
+  },
+  windGust10m: {
+    low: 8, medium: 15, high: 22, critical: 30,
+    unit: 'm/s',
+    recommendations: {
+      low: 'Rafales faibles - Pas de restriction',
+      medium: 'Rafales modérées - Prudence sur les ponts',
+      high: 'Rafales fortes - Éviter les zones exposées',
+      critical: 'Rafales violentes - Confinement obligatoire'
+    }
+  },
+  windGust50m: {
+    low: 10, medium: 18, high: 25, critical: 35,
+    unit: 'm/s',
+    recommendations: {
+      low: 'Rafales faibles en altitude - Normal',
+      medium: 'Rafales modérées en altitude - Attention',
+      high: 'Rafales fortes en altitude - Prudence',
+      critical: 'Rafales violentes en altitude - Danger'
+    }
+  },
+  // Paramètres de vagues
+  waveHeight: {
+    low: 1, medium: 2, high: 3, critical: 4,
+    unit: 'm',
+    recommendations: {
+      low: 'Mer calme - Toutes activités autorisées',
+      medium: 'Mer agitée - Prudence lors des transferts',
+      high: 'Mer forte - Suspendre les opérations sensibles',
+      critical: 'Mer très forte - Arrêt de toutes activités'
+    }
+  },
+  waveHeightMax: {
+    low: 1.5, medium: 3, high: 4.5, critical: 6,
+    unit: 'm',
+    recommendations: {
+      low: 'Vagues maximales faibles - Normal',
+      medium: 'Vagues maximales modérées - Attention',
+      high: 'Vagues maximales importantes - Prudence',
+      critical: 'Vagues maximales dangereuses - Danger'
+    }
+  },
+  swellHeight: {
+    low: 0.5, medium: 1.5, high: 2.5, critical: 3.5,
+    unit: 'm',
+    recommendations: {
+      low: 'Houle faible - Conditions calmes',
+      medium: 'Houle modérée - Navigation normale',
+      high: 'Houle forte - Prudence accrue',
+      critical: 'Houle très forte - Conditions difficiles'
+    }
+  },
+  windWaveHeight: {
+    low: 0.5, medium: 1, high: 2, critical: 3,
+    unit: 'm',
+    recommendations: {
+      low: 'Vagues de vent faibles - Normal',
+      medium: 'Vagues de vent modérées - Attention',
+      high: 'Vagues de vent fortes - Prudence',
+      critical: 'Vagues de vent dangereuses - Danger'
+    }
+  },
+  // Paramètres de courants
+  currentSpeed: {
+    low: 0.5, medium: 1, high: 1.5, critical: 2,
+    unit: 'm/s',
+    recommendations: {
+      low: 'Courants faibles - Navigation normale',
+      medium: 'Courants modérés - Adapter la trajectoire',
+      high: 'Courants forts - Prudence extrême',
+      critical: 'Courants dangereux - Éviter les manœuvres'
+    }
+  },
+  currentResidual: {
+    low: 0.3, medium: 0.6, high: 1, critical: 1.5,
+    unit: 'm/s',
+    recommendations: {
+      low: 'Composante résiduelle faible - Normal',
+      medium: 'Composante résiduelle modérée - Attention',
+      high: 'Composante résiduelle forte - Prudence',
+      critical: 'Composante résiduelle dangereuse - Danger'
+    }
+  },
+  currentTidal: {
+    low: 0.3, medium: 0.6, high: 1, critical: 1.5,
+    unit: 'm/s',
+    recommendations: {
+      low: 'Marée faible - Conditions normales',
+      medium: 'Marée modérée - Surveiller les horaires',
+      high: 'Marée forte - Planifier les mouvements',
+      critical: 'Marée extrême - Éviter les manœuvres'
+    }
+  },
+  // Autres paramètres
+  seaLevel: {
+    low: 0.3, medium: 0.5, high: 0.8, critical: 1.2,
+    unit: 'm',
+    recommendations: {
+      low: 'Niveau de mer normal - Pas de restriction',
+      medium: 'Niveau de mer élevé - Surveillance',
+      high: 'Niveau de mer haut - Prudence côtière',
+      critical: 'Niveau de mer critique - Risque d\'inondation'
+    }
+  },
+  visibility: {
+    low: 10, medium: 5, high: 2, critical: 1,
+    unit: 'km',
+    recommendations: {
+      low: 'Visibilité excellente - Pas de restriction',
+      medium: 'Visibilité réduite - Renforcer la veille',
+      high: 'Visibilité faible - Navigation assistée uniquement',
+      critical: 'Visibilité nulle - Arrêt de la navigation'
+    }
+  },
+  fogRisk: {
+    low: 0, medium: 0, high: 1, critical: 1,
+    unit: '',
+    recommendations: {
+      low: 'Pas de risque de brouillard - Visibilité claire',
+      medium: 'Risque faible de brouillard - Surveiller',
+      high: 'Risque élevé de brouillard - Prudence',
+      critical: 'Brouillard présent - Navigation limitée'
+    }
+  },
+  // Anciens paramètres pour compatibilité
   windSpeed: {
     low: 10, medium: 20, high: 30, critical: 40,
     unit: 'kt',
@@ -47,76 +204,6 @@ const defaultSettings: SettingsData = {
       medium: 'Rafales notables - Prudence sur les ponts',
       high: 'Rafales dangereuses - Éviter les zones exposées',
       critical: 'Rafales extrêmes - Confinement obligatoire'
-    }
-  },
-  waveHeight: {
-    low: 1, medium: 2, high: 3, critical: 4,
-    unit: 'm',
-    recommendations: {
-      low: 'Mer calme - Toutes activités autorisées',
-      medium: 'Mer agitée - Prudence lors des transferts',
-      high: 'Mer forte - Suspendre les opérations sensibles',
-      critical: 'Mer très forte - Arrêt de toutes activités'
-    }
-  },
-  visibility: {
-    low: 10, medium: 5, high: 2, critical: 1,
-    unit: 'km',
-    recommendations: {
-      low: 'Visibilité excellente - Pas de restriction',
-      medium: 'Visibilité réduite - Renforcer la veille',
-      high: 'Visibilité faible - Navigation assistée uniquement',
-      critical: 'Visibilité nulle - Arrêt de la navigation'
-    }
-  },
-  currentSpeed: {
-    low: 1, medium: 2, high: 3, critical: 4,
-    unit: 'kt',
-    recommendations: {
-      low: 'Courants faibles - Navigation normale',
-      medium: 'Courants modérés - Adapter la trajectoire',
-      high: 'Courants forts - Prudence extrême',
-      critical: 'Courants dangereux - Éviter les manœuvres'
-    }
-  },
-  seaTemperature: {
-    low: 15, medium: 10, high: 5, critical: 0,
-    unit: '°C',
-    recommendations: {
-      low: 'Température normale - Pas de précaution spéciale',
-      medium: 'Eau froide - Équipements de protection',
-      high: 'Eau très froide - Limitation du temps d\'exposition',
-      critical: 'Eau glaciale - Interdiction de mise à l\'eau'
-    }
-  },
-  airTemperature: {
-    low: 35, medium: 40, high: 45, critical: 50,
-    unit: '°C',
-    recommendations: {
-      low: 'Température acceptable - Surveillance hydratation',
-      medium: 'Forte chaleur - Pauses fréquentes',
-      high: 'Chaleur excessive - Travail par rotation',
-      critical: 'Canicule - Arrêt des travaux extérieurs'
-    }
-  },
-  humidity: {
-    low: 30, medium: 70, high: 85, critical: 95,
-    unit: '%',
-    recommendations: {
-      low: 'Air sec - Risque de déshydratation',
-      medium: 'Humidité normale - Confort acceptable',
-      high: 'Forte humidité - Inconfort, réduire l\'effort',
-      critical: 'Humidité extrême - Risque de coup de chaleur'
-    }
-  },
-  pressure: {
-    low: 1000, medium: 980, high: 960, critical: 940,
-    unit: 'hPa',
-    recommendations: {
-      low: 'Pression stable - Conditions météo favorables',
-      medium: 'Baisse de pression - Surveiller l\'évolution',
-      high: 'Forte baisse - Tempête probable',
-      critical: 'Effondrement - Cyclone imminent'
     }
   }
 };
@@ -171,8 +258,8 @@ export const useSettings = () => {
   const getAlertLevel = (parameter: keyof SettingsData, value: number): 'none' | 'low' | 'medium' | 'high' | 'critical' => {
     const thresholds = settings[parameter];
     
-    // Pour la visibilité et la température de la mer, la logique est inversée (plus bas = plus critique)
-    if (parameter === 'visibility' || parameter === 'seaTemperature') {
+    // Pour la visibilité, la logique est inversée (plus bas = plus critique)
+    if (parameter === 'visibility') {
       if (value <= thresholds.critical) return 'critical';
       if (value <= thresholds.high) return 'high';
       if (value <= thresholds.medium) return 'medium';
@@ -225,10 +312,6 @@ export const useSettings = () => {
       if (latest.wind) {
         const windData = latest.wind as Record<string, unknown>;
         levels.push(getAlertLevel('visibility', windData.visibility as number));
-        levels.push(getAlertLevel('seaTemperature', windData.seaTemperature as number));
-        levels.push(getAlertLevel('airTemperature', windData.airTemperature as number));
-        levels.push(getAlertLevel('humidity', windData.humidity as number));
-        levels.push(getAlertLevel('pressure', windData.pressure as number));
       }
 
       // Retourner le niveau le plus élevé
