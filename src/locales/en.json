@@ -226,9 +226,20 @@
     "parameterLabels": {
       "windSpeed": "Wind speed",
       "windGust": "Wind gusts",
+      "windSpeed10m": "Wind mean at 10m",
+      "windSpeed50m": "Wind mean at 50m",
+      "windGust10m": "Gusts at 10m",
+      "windGust50m": "Gusts at 50m",
       "waveHeight": "Wave height",
-      "visibility": "Visibility",
+      "waveHeightMax": "Max wave height",
+      "swellHeight": "Swell height",
+      "windWaveHeight": "Wind waves",
       "currentSpeed": "Current speed",
+      "currentResidual": "Residual current",
+      "currentTidal": "Tidal current",
+      "seaLevel": "Sea level",
+      "visibility": "Visibility",
+      "fogRisk": "Fog risk",
       "seaTemperature": "Sea temperature",
       "airTemperature": "Air temperature",
       "humidity": "Humidity",
@@ -298,7 +309,7 @@
     }
   },
   "footer": {
-    "title": "Maritime Weather Dashboard - Simulated data for demonstration",
-    "autoUpdate": "Auto-update every 10 minutes"
+    "title": "Maritime Weather Dashboard - Data with SODEXAM guidance",
+    "autoUpdate": "Auto-update every 15 minutes"
   }
 }

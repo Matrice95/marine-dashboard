@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -38,6 +38,13 @@ interface WindChartProps {
 
 export const WindChart: React.FC<WindChartProps> = ({ data, className = '' }) => {
   const { t } = useTranslation();
+  
+  // État pour gérer la date du jour côté client
+  const [today, setToday] = useState<string>('');
+  
+  useEffect(() => {
+    setToday(new Date().toDateString());
+  }, []);
   
   // Préparation des données pour Chart.js
   const labels = data.map(item => {
@@ -231,7 +238,7 @@ export const WindChart: React.FC<WindChartProps> = ({ data, className = '' }) =>
       <div className="grid grid-cols-4 md:grid-cols-10 lg:grid-cols-20 gap-2">
         {data.map((item, index) => {
           const date = new Date(item.timestamp);
-          const isToday = date.toDateString() === new Date().toDateString();
+          const isToday = today ? date.toDateString() === today : false;
           
           return (
             <div key={index} className="flex flex-col items-center">

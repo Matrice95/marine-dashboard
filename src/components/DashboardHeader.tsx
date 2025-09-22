@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Cloud, 
   Download, 
@@ -26,6 +26,13 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
 }) => {
   const { t } = useTranslation();
   
+  // État pour gérer la date côté client
+  const [clientTime, setClientTime] = useState<Date | null>(null);
+  
+  useEffect(() => {
+    setClientTime(new Date());
+  }, []);
+  
   const formatCoordinates = (lat: number, lng: number) => {
     const latDir = lat >= 0 ? 'N' : 'S';
     const lngDir = lng >= 0 ? 'E' : 'O';
@@ -48,17 +55,18 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     } else {
       // Génération PDF des données météorologiques
       const element = document.createElement('a');
+      const currentDate = clientTime || new Date();
       const reportContent = `
 ${t('app.title')} - ${t('header.dashboard.platform')}
 ${t('footer.title')}
-${t('header.dashboard.lastUpdate')}: ${formatLastUpdate(new Date())}
+${t('header.dashboard.lastUpdate')}: ${formatLastUpdate(currentDate)}
 Position: ${formatCoordinates(platformCoordinates.lat, platformCoordinates.lng)}
 
 [Ce serait un rapport PDF complet avec toutes les données météorologiques]
       `;
       const file = new Blob([reportContent], { type: 'text/plain' });
       element.href = URL.createObjectURL(file);
-      element.download = `rapport-meteo-${platformName.replace(/\s+/g, '-').toLowerCase()}-${new Date().toISOString().split('T')[0]}.txt`;
+      element.download = `rapport-meteo-${platformName.replace(/\s+/g, '-').toLowerCase()}-${currentDate.toISOString().split('T')[0]}.txt`;
       document.body.appendChild(element);
       element.click();
       document.body.removeChild(element);

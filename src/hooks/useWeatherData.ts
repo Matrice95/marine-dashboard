@@ -7,15 +7,40 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { WeatherDataState, ApiError, MarineWeatherData } from '@/types/weather';
 import { fetchAllWeatherData, transformCombinedData, transformToLegacyFormat, fetchCurrentWeatherData } from '@/services/openMeteoApi';
 
+// Store global pour synchroniser les timestamps entre les hooks
+let globalLastUpdate: Date | null = null;
+const updateCallbacks = new Set<(date: Date) => void>();
+const refreshCallbacks = new Set<() => void>();
+
+const setGlobalLastUpdate = (date: Date) => {
+  globalLastUpdate = date;
+  updateCallbacks.forEach(callback => callback(date));
+};
+
+const subscribeToGlobalUpdate = (callback: (date: Date) => void) => {
+  updateCallbacks.add(callback);
+  return () => { updateCallbacks.delete(callback); };
+};
+
+const subscribeToGlobalRefresh = (callback: () => void) => {
+  refreshCallbacks.add(callback);
+  return () => { refreshCallbacks.delete(callback); };
+};
+
+export const triggerGlobalRefresh = () => {
+  console.log('🔄 Déclenchement du rafraîchissement global synchronisé');
+  refreshCallbacks.forEach(callback => callback());
+};
+
 interface UseWeatherDataOptions {
-  refreshInterval?: number; // Intervalle de rafraîchissement en millisecondes (défaut: 10 minutes)
+  refreshInterval?: number; // Intervalle de rafraîchissement en millisecondes (défaut: 15 minutes)
   retryAttempts?: number; // Nombre de tentatives en cas d'erreur (défaut: 3)
   retryDelay?: number; // Délai entre les tentatives en millisecondes (défaut: 5 secondes)
   enableAutoRefresh?: boolean; // Activer le rafraîchissement automatique (défaut: true)
 }
 
 const DEFAULT_OPTIONS: UseWeatherDataOptions = {
-  refreshInterval: 10 * 60 * 1000, // 10 minutes
+  refreshInterval: 15 * 60 * 1000, // 15 minutes (synchronisé avec la logique du tableau de bord)
   retryAttempts: 3,
   retryDelay: 5000, // 5 secondes
   enableAutoRefresh: true
@@ -28,7 +53,7 @@ export function useWeatherData(options: UseWeatherDataOptions = {}) {
     data: null,
     loading: true,
     error: null,
-    lastUpdate: null
+    lastUpdate: globalLastUpdate
   });
 
   const retryTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -77,11 +102,14 @@ export function useWeatherData(options: UseWeatherDataOptions = {}) {
         throw new Error('Données météorologiques invalides reçues');
       }
 
+      const updateTime = new Date();
+      setGlobalLastUpdate(updateTime);
+
       setState({
         data: transformedData,
         loading: false,
         error: null,
-        lastUpdate: new Date()
+        lastUpdate: updateTime
       });
 
       retryCountRef.current = 0; // Reset retry counter on success
@@ -147,6 +175,22 @@ export function useWeatherData(options: UseWeatherDataOptions = {}) {
     
     retryCountRef.current = 0;
     fetchData();
+  }, [fetchData]);
+
+  // S'abonner aux mises à jour et rafraîchissements globaux
+  useEffect(() => {
+    const unsubscribeUpdate = subscribeToGlobalUpdate((date) => {
+      setState(prev => ({ ...prev, lastUpdate: date }));
+    });
+    
+    const unsubscribeRefresh = subscribeToGlobalRefresh(() => {
+      fetchData();
+    });
+    
+    return () => {
+      unsubscribeUpdate();
+      unsubscribeRefresh();
+    };
   }, [fetchData]);
 
   /**
@@ -249,8 +293,15 @@ export function useCurrentWeatherData() {
     currentData: null,
     loading: true,
     error: null,
-    lastUpdate: null
+    lastUpdate: globalLastUpdate
   });
+
+  // S'abonner aux mises à jour globales
+  useEffect(() => {
+    return subscribeToGlobalUpdate((date) => {
+      setState(prev => ({ ...prev, lastUpdate: date }));
+    });
+  }, []);
 
   const fetchCurrentData = useCallback(async () => {
     try {
@@ -312,11 +363,14 @@ export function useCurrentWeatherData() {
         ensemble: []
       };
       
+      const updateTime = new Date();
+      setGlobalLastUpdate(updateTime);
+      
       setState({
         currentData,
         loading: false,
         error: null,
-        lastUpdate: new Date()
+        lastUpdate: updateTime
       });
       
       console.log('✅ TEMPS RÉEL: Données transformées avec succès');
@@ -331,6 +385,14 @@ export function useCurrentWeatherData() {
       }));
     }
   }, []);
+
+  // S'abonner aux rafraîchissements globaux
+  useEffect(() => {
+    return subscribeToGlobalRefresh(() => {
+      console.log('🔴 TEMPS RÉEL: Rafraîchissement global déclenché');
+      fetchCurrentData();
+    });
+  }, [fetchCurrentData]);
 
   useEffect(() => {
     console.log('🔴 TEMPS RÉEL: Initialisation hook données actuelles');

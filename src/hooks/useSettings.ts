@@ -40,46 +40,46 @@ export interface SettingsData {
   windGust: ThresholdConfig;
 }
 
-const defaultSettings: SettingsData = {
+const getDefaultSettings = (t?: (key: string) => string): SettingsData => ({
   // Nouveaux paramètres de vent
   windSpeed10m: {
     low: 5, medium: 10, high: 15, critical: 20,
     unit: 'm/s',
     recommendations: {
-      low: 'Vent faible - Conditions normales',
-      medium: 'Vent modéré - Surveiller les conditions',
-      high: 'Vent fort - Prudence renforcée',
-      critical: 'Vent violent - Danger imminent'
+      low: t ? t('settings.defaultRecommendations.windSpeed.low') : 'Vent faible - Conditions normales',
+      medium: t ? t('settings.defaultRecommendations.windSpeed.medium') : 'Vent modéré - Surveiller les conditions',
+      high: t ? t('settings.defaultRecommendations.windSpeed.high') : 'Vent fort - Prudence renforcée',
+      critical: t ? t('settings.defaultRecommendations.windSpeed.critical') : 'Vent violent - Danger imminent'
     }
   },
   windSpeed50m: {
     low: 7, medium: 12, high: 18, critical: 25,
     unit: 'm/s',
     recommendations: {
-      low: 'Vent faible en altitude - Conditions normales',
-      medium: 'Vent modéré en altitude - Surveiller',
-      high: 'Vent fort en altitude - Prudence',
-      critical: 'Vent violent en altitude - Danger'
+      low: t ? t('settings.defaultRecommendations.windSpeed.low') : 'Vent faible en altitude - Conditions normales',
+      medium: t ? t('settings.defaultRecommendations.windSpeed.medium') : 'Vent modéré en altitude - Surveiller',
+      high: t ? t('settings.defaultRecommendations.windSpeed.high') : 'Vent fort en altitude - Prudence',
+      critical: t ? t('settings.defaultRecommendations.windSpeed.critical') : 'Vent violent en altitude - Danger'
     }
   },
   windGust10m: {
     low: 8, medium: 15, high: 22, critical: 30,
     unit: 'm/s',
     recommendations: {
-      low: 'Rafales faibles - Pas de restriction',
-      medium: 'Rafales modérées - Prudence sur les ponts',
-      high: 'Rafales fortes - Éviter les zones exposées',
-      critical: 'Rafales violentes - Confinement obligatoire'
+      low: t ? t('settings.defaultRecommendations.windGust.low') : 'Rafales faibles - Pas de restriction',
+      medium: t ? t('settings.defaultRecommendations.windGust.medium') : 'Rafales modérées - Prudence sur les ponts',
+      high: t ? t('settings.defaultRecommendations.windGust.high') : 'Rafales fortes - Éviter les zones exposées',
+      critical: t ? t('settings.defaultRecommendations.windGust.critical') : 'Rafales violentes - Confinement obligatoire'
     }
   },
   windGust50m: {
     low: 10, medium: 18, high: 25, critical: 35,
     unit: 'm/s',
     recommendations: {
-      low: 'Rafales faibles en altitude - Normal',
-      medium: 'Rafales modérées en altitude - Attention',
-      high: 'Rafales fortes en altitude - Prudence',
-      critical: 'Rafales violentes en altitude - Danger'
+      low: t ? t('settings.defaultRecommendations.windGust.low') : 'Rafales faibles en altitude - Normal',
+      medium: t ? t('settings.defaultRecommendations.windGust.medium') : 'Rafales modérées en altitude - Attention',
+      high: t ? t('settings.defaultRecommendations.windGust.high') : 'Rafales fortes en altitude - Prudence',
+      critical: t ? t('settings.defaultRecommendations.windGust.critical') : 'Rafales violentes en altitude - Danger'
     }
   },
   // Paramètres de vagues
@@ -87,40 +87,40 @@ const defaultSettings: SettingsData = {
     low: 1, medium: 2, high: 3, critical: 4,
     unit: 'm',
     recommendations: {
-      low: 'Mer calme - Toutes activités autorisées',
-      medium: 'Mer agitée - Prudence lors des transferts',
-      high: 'Mer forte - Suspendre les opérations sensibles',
-      critical: 'Mer très forte - Arrêt de toutes activités'
+      low: t ? t('settings.defaultRecommendations.waveHeight.low') : 'Mer calme - Toutes activités autorisées',
+      medium: t ? t('settings.defaultRecommendations.waveHeight.medium') : 'Mer agitée - Prudence lors des transferts',
+      high: t ? t('settings.defaultRecommendations.waveHeight.high') : 'Mer forte - Suspendre les opérations sensibles',
+      critical: t ? t('settings.defaultRecommendations.waveHeight.critical') : 'Mer très forte - Arrêt de toutes activités'
     }
   },
   waveHeightMax: {
     low: 1.5, medium: 3, high: 4.5, critical: 6,
     unit: 'm',
     recommendations: {
-      low: 'Vagues maximales faibles - Normal',
-      medium: 'Vagues maximales modérées - Attention',
-      high: 'Vagues maximales importantes - Prudence',
-      critical: 'Vagues maximales dangereuses - Danger'
+      low: t ? t('settings.defaultRecommendations.waveHeight.low') : 'Vagues maximales faibles - Normal',
+      medium: t ? t('settings.defaultRecommendations.waveHeight.medium') : 'Vagues maximales modérées - Attention',
+      high: t ? t('settings.defaultRecommendations.waveHeight.high') : 'Vagues maximales importantes - Prudence',
+      critical: t ? t('settings.defaultRecommendations.waveHeight.critical') : 'Vagues maximales dangereuses - Danger'
     }
   },
   swellHeight: {
     low: 0.5, medium: 1.5, high: 2.5, critical: 3.5,
     unit: 'm',
     recommendations: {
-      low: 'Houle faible - Conditions calmes',
-      medium: 'Houle modérée - Navigation normale',
-      high: 'Houle forte - Prudence accrue',
-      critical: 'Houle très forte - Conditions difficiles'
+      low: t ? t('settings.defaultRecommendations.waveHeight.low') : 'Houle faible - Conditions calmes',
+      medium: t ? t('settings.defaultRecommendations.waveHeight.medium') : 'Houle modérée - Navigation normale',
+      high: t ? t('settings.defaultRecommendations.waveHeight.high') : 'Houle forte - Prudence accrue',
+      critical: t ? t('settings.defaultRecommendations.waveHeight.critical') : 'Houle très forte - Conditions difficiles'
     }
   },
   windWaveHeight: {
     low: 0.5, medium: 1, high: 2, critical: 3,
     unit: 'm',
     recommendations: {
-      low: 'Vagues de vent faibles - Normal',
-      medium: 'Vagues de vent modérées - Attention',
-      high: 'Vagues de vent fortes - Prudence',
-      critical: 'Vagues de vent dangereuses - Danger'
+      low: t ? t('settings.defaultRecommendations.waveHeight.low') : 'Vagues de vent faibles - Normal',
+      medium: t ? t('settings.defaultRecommendations.waveHeight.medium') : 'Vagues de vent modérées - Attention',
+      high: t ? t('settings.defaultRecommendations.waveHeight.high') : 'Vagues de vent fortes - Prudence',
+      critical: t ? t('settings.defaultRecommendations.waveHeight.critical') : 'Vagues de vent dangereuses - Danger'
     }
   },
   // Paramètres de courants
@@ -128,30 +128,30 @@ const defaultSettings: SettingsData = {
     low: 0.5, medium: 1, high: 1.5, critical: 2,
     unit: 'm/s',
     recommendations: {
-      low: 'Courants faibles - Navigation normale',
-      medium: 'Courants modérés - Adapter la trajectoire',
-      high: 'Courants forts - Prudence extrême',
-      critical: 'Courants dangereux - Éviter les manœuvres'
+      low: t ? t('settings.defaultRecommendations.currentSpeed.low') : 'Courants faibles - Navigation normale',
+      medium: t ? t('settings.defaultRecommendations.currentSpeed.medium') : 'Courants modérés - Adapter la trajectoire',
+      high: t ? t('settings.defaultRecommendations.currentSpeed.high') : 'Courants forts - Prudence extrême',
+      critical: t ? t('settings.defaultRecommendations.currentSpeed.critical') : 'Courants dangereux - Éviter les manœuvres'
     }
   },
   currentResidual: {
     low: 0.3, medium: 0.6, high: 1, critical: 1.5,
     unit: 'm/s',
     recommendations: {
-      low: 'Composante résiduelle faible - Normal',
-      medium: 'Composante résiduelle modérée - Attention',
-      high: 'Composante résiduelle forte - Prudence',
-      critical: 'Composante résiduelle dangereuse - Danger'
+      low: t ? t('settings.defaultRecommendations.currentSpeed.low') : 'Composante résiduelle faible - Normal',
+      medium: t ? t('settings.defaultRecommendations.currentSpeed.medium') : 'Composante résiduelle modérée - Attention',
+      high: t ? t('settings.defaultRecommendations.currentSpeed.high') : 'Composante résiduelle forte - Prudence',
+      critical: t ? t('settings.defaultRecommendations.currentSpeed.critical') : 'Composante résiduelle dangereuse - Danger'
     }
   },
   currentTidal: {
     low: 0.3, medium: 0.6, high: 1, critical: 1.5,
     unit: 'm/s',
     recommendations: {
-      low: 'Marée faible - Conditions normales',
-      medium: 'Marée modérée - Surveiller les horaires',
-      high: 'Marée forte - Planifier les mouvements',
-      critical: 'Marée extrême - Éviter les manœuvres'
+      low: t ? t('settings.defaultRecommendations.currentSpeed.low') : 'Marée faible - Conditions normales',
+      medium: t ? t('settings.defaultRecommendations.currentSpeed.medium') : 'Marée modérée - Surveiller les horaires',
+      high: t ? t('settings.defaultRecommendations.currentSpeed.high') : 'Marée forte - Planifier les mouvements',
+      critical: t ? t('settings.defaultRecommendations.currentSpeed.critical') : 'Marée extrême - Éviter les manœuvres'
     }
   },
   // Autres paramètres
@@ -159,30 +159,30 @@ const defaultSettings: SettingsData = {
     low: 0.3, medium: 0.5, high: 0.8, critical: 1.2,
     unit: 'm',
     recommendations: {
-      low: 'Niveau de mer normal - Pas de restriction',
-      medium: 'Niveau de mer élevé - Surveillance',
-      high: 'Niveau de mer haut - Prudence côtière',
-      critical: 'Niveau de mer critique - Risque d\'inondation'
+      low: t ? t('settings.defaultRecommendations.pressure.low') : 'Niveau de mer normal - Pas de restriction',
+      medium: t ? t('settings.defaultRecommendations.pressure.medium') : 'Niveau de mer élevé - Surveillance',
+      high: t ? t('settings.defaultRecommendations.pressure.high') : 'Niveau de mer haut - Prudence côtière',
+      critical: t ? t('settings.defaultRecommendations.pressure.critical') : 'Niveau de mer critique - Risque d\'inondation'
     }
   },
   visibility: {
     low: 10, medium: 5, high: 2, critical: 1,
     unit: 'km',
     recommendations: {
-      low: 'Visibilité excellente - Pas de restriction',
-      medium: 'Visibilité réduite - Renforcer la veille',
-      high: 'Visibilité faible - Navigation assistée uniquement',
-      critical: 'Visibilité nulle - Arrêt de la navigation'
+      low: t ? t('settings.defaultRecommendations.visibility.low') : 'Visibilité excellente - Pas de restriction',
+      medium: t ? t('settings.defaultRecommendations.visibility.medium') : 'Visibilité réduite - Renforcer la veille',
+      high: t ? t('settings.defaultRecommendations.visibility.high') : 'Visibilité faible - Navigation assistée uniquement',
+      critical: t ? t('settings.defaultRecommendations.visibility.critical') : 'Visibilité nulle - Arrêt de la navigation'
     }
   },
   fogRisk: {
     low: 0, medium: 0, high: 1, critical: 1,
     unit: '',
     recommendations: {
-      low: 'Pas de risque de brouillard - Visibilité claire',
-      medium: 'Risque faible de brouillard - Surveiller',
-      high: 'Risque élevé de brouillard - Prudence',
-      critical: 'Brouillard présent - Navigation limitée'
+      low: t ? t('settings.defaultRecommendations.visibility.low') : 'Pas de risque de brouillard - Visibilité claire',
+      medium: t ? t('settings.defaultRecommendations.visibility.medium') : 'Risque faible de brouillard - Surveiller',
+      high: t ? t('settings.defaultRecommendations.visibility.high') : 'Risque élevé de brouillard - Prudence',
+      critical: t ? t('settings.defaultRecommendations.visibility.critical') : 'Brouillard présent - Navigation limitée'
     }
   },
   // Anciens paramètres pour compatibilité
@@ -190,27 +190,48 @@ const defaultSettings: SettingsData = {
     low: 10, medium: 20, high: 30, critical: 40,
     unit: 'kt',
     recommendations: {
-      low: 'Conditions normales - Navigation sécurisée',
-      medium: 'Attention - Surveiller les conditions',
-      high: 'Vigilance renforcée - Limiter les activités extérieures',
-      critical: 'DANGER - Évacuation recommandée'
+      low: t ? t('settings.defaultRecommendations.windSpeed.low') : 'Conditions normales - Navigation sécurisée',
+      medium: t ? t('settings.defaultRecommendations.windSpeed.medium') : 'Attention - Surveiller les conditions',
+      high: t ? t('settings.defaultRecommendations.windSpeed.high') : 'Vigilance renforcée - Limiter les activités extérieures',
+      critical: t ? t('settings.defaultRecommendations.windSpeed.critical') : 'DANGER - Évacuation recommandée'
     }
   },
   windGust: {
     low: 15, medium: 25, high: 35, critical: 45,
     unit: 'kt',
     recommendations: {
-      low: 'Rafales modérées - Pas de restriction',
-      medium: 'Rafales notables - Prudence sur les ponts',
-      high: 'Rafales dangereuses - Éviter les zones exposées',
-      critical: 'Rafales extrêmes - Confinement obligatoire'
+      low: t ? t('settings.defaultRecommendations.windGust.low') : 'Rafales modérées - Pas de restriction',
+      medium: t ? t('settings.defaultRecommendations.windGust.medium') : 'Rafales notables - Prudence sur les ponts',
+      high: t ? t('settings.defaultRecommendations.windGust.high') : 'Rafales dangereuses - Éviter les zones exposées',
+      critical: t ? t('settings.defaultRecommendations.windGust.critical') : 'Rafales extrêmes - Confinement obligatoire'
     }
   }
-};
+});
 
-export const useSettings = () => {
+const defaultSettings = getDefaultSettings();
+
+export const useSettings = (t?: (key: string) => string) => {
   const [settings, setSettings] = useState<SettingsData>(defaultSettings);
   const [isLoaded, setIsLoaded] = useState(false);
+
+  // Initialiser avec les traductions quand disponibles
+  useEffect(() => {
+    if (t && isLoaded) {
+      const translatedSettings = getDefaultSettings(t);
+      setSettings(prevSettings => {
+        // Préserver les valeurs numériques personnalisées, mais mettre à jour les recommandations
+        const updatedSettings = { ...prevSettings };
+        Object.keys(translatedSettings).forEach(key => {
+          const paramKey = key as keyof SettingsData;
+          updatedSettings[paramKey] = {
+            ...prevSettings[paramKey],
+            recommendations: translatedSettings[paramKey].recommendations
+          };
+        });
+        return updatedSettings;
+      });
+    }
+  }, [t, isLoaded]);
 
   // Charger les réglages depuis localStorage au démarrage
   useEffect(() => {

@@ -226,9 +226,20 @@
     "parameterLabels": {
       "windSpeed": "Vitesse du vent",
       "windGust": "Rafales",
+      "windSpeed10m": "Vent moyen à 10m",
+      "windSpeed50m": "Vent moyen à 50m",
+      "windGust10m": "Rafales à 10m",
+      "windGust50m": "Rafales à 50m",
       "waveHeight": "Hauteur des vagues",
-      "visibility": "Visibilité",
+      "waveHeightMax": "Hauteur max des vagues",
+      "swellHeight": "Hauteur de houle",
+      "windWaveHeight": "Vagues de vent",
       "currentSpeed": "Vitesse des courants",
+      "currentResidual": "Courant résiduel",
+      "currentTidal": "Courant de marée",
+      "seaLevel": "Niveau de la mer",
+      "visibility": "Visibilité",
+      "fogRisk": "Risque brouillard",
       "seaTemperature": "Température mer",
       "airTemperature": "Température air",
       "humidity": "Humidité",
@@ -298,7 +309,7 @@
     }
   },
   "footer": {
-    "title": "Dashboard Météorologique Maritime - Données Open-Meteo Marine",
-    "autoUpdate": "Mise à jour automatique toutes les 10 minutes"
+    "title": "Dashboard Météorologique Maritime - Données aux conseils de la SODEXAM",
+    "autoUpdate": "Mise à jour automatique toutes les 15 minutes"
   }
 }

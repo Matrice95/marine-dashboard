@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useCurrentWeatherData } from './useWeatherData';
 import { useSettings } from './useSettings';
+import { useTranslation } from '@/contexts/TranslationContext';
 
 export interface AlertInfo {
   level: 'none' | 'low' | 'medium' | 'high' | 'critical';
@@ -27,7 +28,8 @@ export interface RealTimeAlerts {
  */
 export const useRealTimeAlerts = (): RealTimeAlerts => {
   const { currentData, loading, error } = useCurrentWeatherData();
-  const { getAlertLevel, getRecommendation, isLoaded } = useSettings();
+  const { t } = useTranslation();
+  const { getAlertLevel, getRecommendation, isLoaded } = useSettings(t);
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
 
   // Calculer les alertes basées sur les données temps réel
@@ -211,32 +213,37 @@ export const useGlobalAlertLevel = () => {
  * Hook pour les notifications détaillées
  */
 export const useDetailedAlerts = () => {
-  const { activeAlerts, notificationCount, lastUpdate } = useRealTimeAlerts();
+  const { activeAlerts, lastUpdate } = useRealTimeAlerts();
   
-  // Grouper les alertes par niveau de criticité
+  // Filtrer les alertes pour ne garder que les niveaux moyens, élevés et critiques
+  const filteredAlerts = useMemo(() => {
+    return activeAlerts.filter(alert => 
+      alert.level === 'medium' || alert.level === 'high' || alert.level === 'critical'
+    );
+  }, [activeAlerts]);
+  
+  // Grouper les alertes filtrées par niveau de criticité
   const groupedAlerts = useMemo(() => {
     const groups = {
       critical: [] as AlertInfo[],
       high: [] as AlertInfo[],
-      medium: [] as AlertInfo[],
-      low: [] as AlertInfo[]
+      medium: [] as AlertInfo[]
     };
 
-    activeAlerts.forEach(alert => {
-      if (alert.level !== 'none') {
-        groups[alert.level].push(alert);
-      }
+    filteredAlerts.forEach(alert => {
+      groups[alert.level as keyof typeof groups].push(alert);
     });
 
     return groups;
-  }, [activeAlerts]);
+  }, [filteredAlerts]);
 
   return {
-    activeAlerts,
+    activeAlerts: filteredAlerts, // Retourner les alertes filtrées
     groupedAlerts,
-    notificationCount,
+    notificationCount: filteredAlerts.length, // Compter seulement les alertes filtrées
     lastUpdate,
     hasCriticalAlerts: groupedAlerts.critical.length > 0,
-    hasHighAlerts: groupedAlerts.high.length > 0
+    hasHighAlerts: groupedAlerts.high.length > 0,
+    hasMediumAlerts: groupedAlerts.medium.length > 0
   };
 };

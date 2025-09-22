@@ -232,8 +232,8 @@ export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, c
   const WindDirectionCircles = () => {
     return (
       <div className="mt-6 space-y-4">
-        <h3 className="text-lg font-semibold text-center text-gray-800">
-          Direction Probable du Vent - Diagrammes en Cercle (5 jours)
+        <h3 className="text-lg font-semibold text-center text-black">
+          {t('charts.ensembleForecast.directionTitle')}
         </h3>
         
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-4">
@@ -301,10 +301,10 @@ export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, c
                   />
                   
                   {/* Points cardinaux */}
-                  <text x={center} y={18} textAnchor="middle" className="text-sm fill-gray-700 font-bold">N</text>
-                  <text x={size - 12} y={center + 5} textAnchor="middle" className="text-sm fill-gray-700 font-bold">E</text>
-                  <text x={center} y={size - 8} textAnchor="middle" className="text-sm fill-gray-700 font-bold">S</text>
-                  <text x={18} y={center + 5} textAnchor="middle" className="text-sm fill-gray-700 font-bold">O</text>
+                  <text x={center} y={18} textAnchor="middle" className="text-sm fill-black font-bold">N</text>
+                  <text x={size - 12} y={center + 5} textAnchor="middle" className="text-sm fill-black font-bold">E</text>
+                  <text x={center} y={size - 8} textAnchor="middle" className="text-sm fill-black font-bold">S</text>
+                  <text x={18} y={center + 5} textAnchor="middle" className="text-sm fill-black font-bold">O</text>
                   
                   {/* Ligne de direction principale */}
                   <line
@@ -343,10 +343,10 @@ export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, c
             return (
               <div key={index} className="bg-white rounded-lg p-4 border-2 border-gray-200 transition-all hover:shadow-lg flex flex-col items-center min-h-[180px]">
                 <div className="text-center mb-3 flex-shrink-0">
-                  <div className="text-sm font-medium text-gray-700">
+                  <div className="text-sm font-bold text-black">
                     {date.getDate()}/{date.getMonth() + 1}
                   </div>
-                  <div className="text-sm text-gray-600">
+                  <div className="text-sm font-semibold text-gray-800">
                     {String(date.getHours()).padStart(2, '0')}h{String(date.getMinutes()).padStart(2, '0')}
                   </div>
                 </div>
@@ -356,13 +356,13 @@ export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, c
                 </div>
                 
                 <div className="text-center mt-3 space-y-1 flex-shrink-0">
-                  <div className="text-sm font-bold text-gray-800">
+                  <div className="text-sm font-bold text-black">
                     {Math.round(meanDirection)}°
                   </div>
-                  <div className="text-sm font-medium text-blue-600">
+                  <div className="text-sm font-bold text-blue-700">
                     {item.windSpeed50mMean.toFixed(1)} kt
                   </div>
-                  <div className="text-xs text-gray-500">
+                  <div className="text-xs font-semibold text-gray-700">
                     ±{Math.round((maxOffset - minOffset) / 2)}°
                   </div>
                 </div>
@@ -375,11 +375,11 @@ export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, c
           <div className="flex justify-center items-center gap-8 text-sm flex-wrap">
             <div className="flex items-center gap-3">
               <div className="w-6 h-1 bg-black rounded"></div>
-              <span className="font-medium">Direction la plus vraisemblable</span>
+              <span className="font-bold text-black">{t('charts.ensembleForecast.legend.mostLikely')}</span>
             </div>
             <div className="flex items-center gap-3">
               <div className="w-5 h-5 bg-gray-300 rounded-full border border-gray-400"></div>
-              <span className="font-medium">Secteur de probabilité 5%-95%</span>
+              <span className="font-bold text-black">{t('charts.ensembleForecast.legend.probabilitySector')}</span>
             </div>
           </div>
         </div>

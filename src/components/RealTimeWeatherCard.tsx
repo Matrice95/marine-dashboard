@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Wind, 
   Waves, 
@@ -32,6 +32,25 @@ export const RealTimeWeatherCard: React.FC<{ className?: string }> = ({
   className = '' 
 }) => {
   const { t } = useTranslation();
+  
+  // États pour gérer les temps côté client uniquement
+  const [clientTime, setClientTime] = useState<Date | null>(null);
+  const [sunriseTime, setSunriseTime] = useState<Date | null>(null);
+  const [sunsetTime, setSunsetTime] = useState<Date | null>(null);
+  
+  // Initialiser les temps côté client uniquement
+  useEffect(() => {
+    const current = new Date();
+    setClientTime(current);
+    
+    const sunrise = new Date(current);
+    sunrise.setHours(6, 45, 0, 0);
+    setSunriseTime(sunrise);
+    
+    const sunset = new Date(current);
+    sunset.setHours(19, 30, 0, 0);
+    setSunsetTime(sunset);
+  }, []);
   
   // Utiliser le nouveau hook spécifique pour les données temps réel
   const { currentData, loading, error, lastUpdate } = useCurrentWeatherData();
@@ -86,11 +105,7 @@ export const RealTimeWeatherCard: React.FC<{ className?: string }> = ({
   const currentCriticality = getCriticalityInfo(latestCurrents.totalSpeed * 1.943844, { low: 1, medium: 2, high: 3 }); // Conversion m/s to kt
 
   // Calculer les heures de lever/coucher du soleil basées sur les coordonnées et la date
-  const currentTime = new Date();
-  const sunriseTime = new Date(currentTime);
-  sunriseTime.setHours(6, 45, 0, 0);
-  const sunsetTime = new Date(currentTime);
-  sunsetTime.setHours(19, 30, 0, 0);
+  // (maintenant gérées par l'état côté client)
 
   // Helper functions pour les niveaux de risque basés sur les vraies données
   const getLightningRisk = (humidity: number, pressure: number, temp: number) => {
@@ -185,7 +200,7 @@ export const RealTimeWeatherCard: React.FC<{ className?: string }> = ({
     // 5. Lever du soleil
     {
       label: t('realTimeWeather.parameters.sunrise'),
-      value: sunriseTime.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+      value: sunriseTime?.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) || '--:--',
       unit: '',
       description: t('realTimeWeather.descriptions.localTime'),
       icon: <Sun className="w-6 h-6" />,
@@ -197,7 +212,7 @@ export const RealTimeWeatherCard: React.FC<{ className?: string }> = ({
     // 6. Coucher du soleil
     {
       label: t('realTimeWeather.parameters.sunset'),
-      value: sunsetTime.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+      value: sunsetTime?.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) || '--:--',
       unit: '',
       description: t('realTimeWeather.descriptions.localTime'),
       icon: <Moon className="w-6 h-6" />,
@@ -295,7 +310,9 @@ export const RealTimeWeatherCard: React.FC<{ className?: string }> = ({
             {t('realTimeWeather.lastMeasurement')}: {
               lastUpdate 
                 ? lastUpdate.toLocaleTimeString('fr-FR') 
-                : new Date(latestWind.timestamp).toLocaleTimeString('fr-FR')
+                : clientTime
+                  ? new Date(latestWind.timestamp).toLocaleTimeString('fr-FR')
+                  : '--:--:--'
             }
           </div>
         </div>

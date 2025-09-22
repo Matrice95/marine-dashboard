@@ -34,16 +34,16 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
   const [showNotifications, setShowNotifications] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   
-  const { settings, saveSettings } = useSettings();
+  const { settings, saveSettings } = useSettings(t);
   
-  // Récupérer les alertes détaillées pour les notifications
-  const { activeAlerts, groupedAlerts, hasCriticalAlerts, hasHighAlerts } = useDetailedAlerts();
+  // Récupérer les alertes détaillées pour les notifications (filtrées: moyen, élevé, critique)
+  const { activeAlerts, groupedAlerts, hasCriticalAlerts, hasHighAlerts, hasMediumAlerts } = useDetailedAlerts();
   
   // Calculer le nombre total d'alertes actives
   const realNotificationCount = activeAlerts.length;
   
-  // Déterminer si la cloche doit clignoter (alertes critiques ou élevées)
-  const realShouldBlink = hasCriticalAlerts || hasHighAlerts;
+  // Déterminer si la cloche doit clignoter (alertes moyennes, élevées ou critiques)
+  const realShouldBlink = hasCriticalAlerts || hasHighAlerts || hasMediumAlerts;
 
   const handleSettingsSave = (newSettings: SettingsData) => {
     saveSettings(newSettings);
@@ -143,12 +143,23 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
               {showNotifications && (
                 <div className="absolute right-0 mt-2 w-96 bg-white rounded-lg shadow-xl border border-gray-200 z-50">
                   <div className="p-4 border-b border-gray-200">
-                    <h3 className="text-lg font-semibold text-gray-800">{t('navigation.notifications')}</h3>
-                    {realNotificationCount > 0 && (
-                      <p className="text-sm text-gray-600 mt-1">
-                        {realNotificationCount} alerte{realNotificationCount > 1 ? 's' : ''} active{realNotificationCount > 1 ? 's' : ''}
-                      </p>
-                    )}
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="text-lg font-semibold text-gray-800">{t('navigation.notifications')}</h3>
+                        {realNotificationCount > 0 && (
+                          <p className="text-sm text-gray-600 mt-1">
+                            {realNotificationCount} alerte{realNotificationCount > 1 ? 's' : ''} active{realNotificationCount > 1 ? 's' : ''}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        onClick={onRefresh}
+                        className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+                        title="Actualiser les notifications"
+                      >
+                        <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+                      </button>
+                    </div>
                   </div>
                   <div className="max-h-96 overflow-y-auto">
                     {realNotificationCount === 0 ? (
@@ -156,8 +167,8 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
                         <div className="text-gray-400 mb-2">
                           <CheckCircle className="w-12 h-12 mx-auto opacity-50" />
                         </div>
-                        <p className="text-gray-500 text-sm">Aucune alerte active</p>
-                        <p className="text-gray-400 text-xs mt-1">Toutes les conditions sont normales</p>
+                        <p className="text-gray-500 text-sm">Aucune alerte importante</p>
+                        <p className="text-gray-400 text-xs mt-1">Seules les alertes moyennes, élevées et critiques sont affichées</p>
                       </div>
                     ) : (
                       <div className="p-2">
@@ -217,34 +228,22 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
                             </div>
                           </div>
                         ))}
-                        
-                        {/* Alertes faibles */}
-                        {groupedAlerts.low.map((alert, index) => (
-                          <div key={`low-${index}`} className="p-3 m-2 bg-blue-50 border border-blue-200 rounded-lg">
-                            <div className="flex items-start gap-3">
-                              <AlertCircle className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
-                              <div className="flex-1">
-                                <div className="flex items-center gap-2">
-                                  <span className="font-semibold text-blue-800">{alert.parameter}</span>
-                                  <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">FAIBLE</span>
-                                </div>
-                                <p className="text-sm text-blue-700 mt-1">
-                                  Valeur: {alert.value.toFixed(1)} {alert.unit}
-                                </p>
-                                <p className="text-xs text-blue-600 mt-2">{alert.recommendation}</p>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
                       </div>
                     )}
                   </div>
-                  <div className="p-3 text-center border-t border-gray-200">
+                  <div className="p-3 border-t border-gray-200 flex justify-between items-center">
+                    <button 
+                      onClick={onRefresh}
+                      className="text-blue-600 hover:text-blue-800 text-sm font-medium flex items-center gap-1"
+                    >
+                      <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+                      Actualiser
+                    </button>
                     <button 
                       onClick={() => setShowNotifications(false)}
-                      className="text-blue-600 hover:text-blue-800 text-sm font-medium"
+                      className="text-gray-600 hover:text-gray-800 text-sm font-medium"
                     >
-                      Fermer les notifications
+                      Fermer
                     </button>
                   </div>
                 </div>

@@ -91,26 +91,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const getParameterConfig = (key: keyof SettingsData) => {
     const configs = {
       // Nouveaux paramètres de vent
-      windSpeed10m: { icon: Wind, label: 'Vent moyen à 10m', color: 'blue' },
-      windSpeed50m: { icon: Wind, label: 'Vent moyen à 50m', color: 'blue' },
-      windGust10m: { icon: Activity, label: 'Rafales à 10m', color: 'indigo' },
-      windGust50m: { icon: Activity, label: 'Rafales à 50m', color: 'indigo' },
+      windSpeed10m: { icon: Wind, label: t('settings.parameterLabels.windSpeed10m'), color: 'blue' },
+      windSpeed50m: { icon: Wind, label: t('settings.parameterLabels.windSpeed50m'), color: 'blue' },
+      windGust10m: { icon: Activity, label: t('settings.parameterLabels.windGust10m'), color: 'indigo' },
+      windGust50m: { icon: Activity, label: t('settings.parameterLabels.windGust50m'), color: 'indigo' },
       // Paramètres de vagues
-      waveHeight: { icon: Waves, label: 'Hauteur des vagues', color: 'cyan' },
-      waveHeightMax: { icon: Waves, label: 'Hauteur max des vagues', color: 'cyan' },
-      swellHeight: { icon: Waves, label: 'Hauteur de houle', color: 'teal' },
-      windWaveHeight: { icon: Waves, label: 'Vagues de vent', color: 'sky' },
+      waveHeight: { icon: Waves, label: t('settings.parameterLabels.waveHeight'), color: 'cyan' },
+      waveHeightMax: { icon: Waves, label: t('settings.parameterLabels.waveHeightMax'), color: 'cyan' },
+      swellHeight: { icon: Waves, label: t('settings.parameterLabels.swellHeight'), color: 'teal' },
+      windWaveHeight: { icon: Waves, label: t('settings.parameterLabels.windWaveHeight'), color: 'sky' },
       // Paramètres de courants
-      currentSpeed: { icon: Navigation, label: 'Vitesse des courants', color: 'green' },
-      currentResidual: { icon: Navigation, label: 'Courant résiduel', color: 'green' },
-      currentTidal: { icon: Navigation, label: 'Courant de marée', color: 'emerald' },
+      currentSpeed: { icon: Navigation, label: t('settings.parameterLabels.currentSpeed'), color: 'green' },
+      currentResidual: { icon: Navigation, label: t('settings.parameterLabels.currentResidual'), color: 'green' },
+      currentTidal: { icon: Navigation, label: t('settings.parameterLabels.currentTidal'), color: 'emerald' },
       // Autres paramètres
-      seaLevel: { icon: Gauge, label: 'Niveau de la mer', color: 'blue' },
-      visibility: { icon: Eye, label: 'Visibilité', color: 'purple' },
-      fogRisk: { icon: Eye, label: 'Risque brouillard', color: 'slate' },
+      seaLevel: { icon: Gauge, label: t('settings.parameterLabels.seaLevel'), color: 'blue' },
+      visibility: { icon: Eye, label: t('settings.parameterLabels.visibility'), color: 'purple' },
+      fogRisk: { icon: Eye, label: t('settings.parameterLabels.fogRisk'), color: 'slate' },
       // Anciens paramètres pour compatibilité
-      windSpeed: { icon: Wind, label: 'Vitesse du vent', color: 'blue' },
-      windGust: { icon: Activity, label: 'Rafales', color: 'indigo' }
+      windSpeed: { icon: Wind, label: t('settings.parameterLabels.windSpeed'), color: 'blue' },
+      windGust: { icon: Activity, label: t('settings.parameterLabels.windGust'), color: 'indigo' }
     };
     return configs[key] || { icon: AlertTriangle, label: key, color: 'gray' };
   };
@@ -161,7 +161,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </button>
           </div>
           <p className="mt-2 text-blue-100">
-            Configurez les valeurs seuils et les recommandations pour chaque paramètre météorologique
+            {t('settings.subtitle')}
           </p>
         </div>
 
@@ -169,7 +169,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* Sidebar - Liste des paramètres */}
           <div className="w-1/3 bg-gray-50 border-r border-gray-200 overflow-y-auto">
             <div className="p-4">
-              <h3 className="text-lg font-semibold text-gray-800 mb-4">Paramètres</h3>
+              <h3 className="text-lg font-semibold text-gray-800 mb-4">{t('settings.parameters')}</h3>
               <div className="space-y-2">
                 {Object.entries(settings).map(([key, config]) => {
                   const paramConfig = getParameterConfig(key as keyof SettingsData);
@@ -189,7 +189,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <div>
                         <div className="font-medium">{paramConfig.label}</div>
                         <div className="text-sm opacity-75">
-                          Seuil critique: {config.critical} {config.unit}
+                          {t('settings.criticalThreshold')}: {config.critical} {config.unit}
                         </div>
                       </div>
                     </button>
@@ -208,23 +208,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {paramConfig.label}
                 </h3>
                 <p className="text-gray-600 mt-1">
-                  Configurez les seuils et recommandations pour ce paramètre
+                  {t('settings.subtitle')}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Seuils */}
                 <div>
-                  <h4 className="text-lg font-semibold text-gray-800 mb-4">Valeurs Seuils</h4>
+                  <h4 className="text-lg font-semibold text-gray-800 mb-4">{t('settings.thresholds')}</h4>
                   <div className="space-y-4">
                     {(['low', 'medium', 'high', 'critical'] as const).map((level) => (
                       <div key={level} className={`p-4 rounded-lg border ${getLevelColor(level)}`}>
                         <div className="flex items-center gap-2 mb-2">
                           {getLevelIcon(level)}
                           <span className="font-bold text-black capitalize">
-                            {level === 'low' ? 'Faible' : 
-                             level === 'medium' ? 'Modéré' :
-                             level === 'high' ? 'Élevé' : 'Critique'}
+                            {t(`settings.levels.${level}`)}
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
@@ -243,16 +241,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 {/* Recommandations */}
                 <div>
-                  <h4 className="text-lg font-semibold text-gray-800 mb-4">Recommandations</h4>
+                  <h4 className="text-lg font-semibold text-gray-800 mb-4">{t('settings.recommendations')}</h4>
                   <div className="space-y-4">
                     {(['low', 'medium', 'high', 'critical'] as const).map((level) => (
                       <div key={level} className={`p-4 rounded-lg border ${getLevelColor(level)}`}>
                         <div className="flex items-center gap-2 mb-2">
                           {getLevelIcon(level)}
                           <span className="font-bold text-black capitalize">
-                            {level === 'low' ? 'Faible' : 
-                             level === 'medium' ? 'Modéré' :
-                             level === 'high' ? 'Élevé' : 'Critique'}
+                            {t(`settings.levels.${level}`)}
                           </span>
                         </div>
                         <textarea
@@ -260,7 +256,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           onChange={(e) => updateRecommendation(activeTab, level, e.target.value)}
                           className="w-full p-2 border border-gray-300 rounded-lg text-sm resize-none font-medium text-black bg-white placeholder-gray-500"
                           rows={2}
-                          placeholder="Entrez la recommandation..."
+                          placeholder={t('settings.enterRecommendation')}
                         />
                       </div>
                     ))}
@@ -278,7 +274,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-800 hover:bg-gray-200 rounded-lg transition-colors"
           >
             <RotateCcw className="w-4 h-4" />
-            Réinitialiser
+            {t('settings.reset')}
           </button>
 
           <div className="flex items-center gap-3">
@@ -286,7 +282,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               onClick={onClose}
               className="px-6 py-2 text-gray-600 hover:text-gray-800 hover:bg-gray-200 rounded-lg transition-colors"
             >
-              Annuler
+              {t('settings.cancel')}
             </button>
             <button
               onClick={handleSave}
@@ -294,7 +290,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               className="flex items-center gap-2 px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg transition-colors"
             >
               <Save className="w-4 h-4" />
-              Enregistrer
+              {t('settings.save')}
             </button>
           </div>
         </div>

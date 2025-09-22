@@ -10,29 +10,23 @@ import { RealTimeWeatherCard } from '@/components/RealTimeWeatherCard';
 import { OffshoreMap } from '@/components/OffshoreMap';
 import { GlobalHeader } from '@/components/GlobalHeader';
 import { DashboardHeader } from '@/components/DashboardHeader';
-import { useSettings } from '@/hooks/useSettings';
-import { useWeatherData } from '@/hooks/useWeatherData';
+import { useWeatherData, triggerGlobalRefresh } from '@/hooks/useWeatherData';
 import { useRealTimeAlerts } from '@/hooks/useRealTimeAlerts';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { AlertTriangle } from 'lucide-react';
 
 const MarineDashboard: React.FC = () => {
   const { t } = useTranslation();
-  const { data: weatherData, loading, error, lastUpdate, refetch } = useWeatherData();
-  
-  const { getGlobalAlertLevel, isLoaded } = useSettings();
+  const { data: weatherData, loading, error, lastUpdate } = useWeatherData();
   
   // Utiliser les alertes temps réel au lieu de l'ancien système
   const { globalLevel: alertLevel } = useRealTimeAlerts();
-
-  // Calculer le niveau d'alerte pour les graphiques (ancien système pour compatibilité)
-  const graphicsAlertLevel = isLoaded && weatherData ? getGlobalAlertLevel(weatherData as unknown as Record<string, unknown>) : 'none';
 
   // Fonction de rafraîchissement manual des données
   const refreshData = async () => {
     console.log('🔄 Rafraîchissement manuel des données...');
     console.log('🌊 Forçage d\'une nouvelle récupération API...');
-    refetch();
+    triggerGlobalRefresh();
   };
 
   // Composant de chargement
