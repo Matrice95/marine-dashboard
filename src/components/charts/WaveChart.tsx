@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -38,6 +38,13 @@ interface WaveChartProps {
 
 export const WaveChart: React.FC<WaveChartProps> = ({ data, className = '' }) => {
   const { t } = useTranslation();
+  
+  // État pour gérer la date du jour côté client
+  const [today, setToday] = useState<string>('');
+  
+  useEffect(() => {
+    setToday(new Date().toDateString());
+  }, []);
   
   const labels = data.map(item => {
     const date = new Date(item.timestamp);
@@ -271,7 +278,7 @@ export const WaveChart: React.FC<WaveChartProps> = ({ data, className = '' }) =>
         <div className="grid grid-cols-4 md:grid-cols-10 lg:grid-cols-20 gap-2">
           {data.map((item, index) => {
             const date = new Date(item.timestamp);
-            const isToday = date.toDateString() === new Date().toDateString();
+            const isToday = today && date.toDateString() === today;
             
             return (
               <div key={index} className={`text-center p-2 rounded-lg transition-all ${

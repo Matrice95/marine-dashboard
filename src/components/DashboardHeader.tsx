@@ -21,7 +21,7 @@ interface DashboardHeaderProps {
 export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   platformName = "CNR International (Côte d'Ivoire SARL)",
   platformCoordinates = { lat: 5.0333, lng: -4.4500 },
-  lastUpdate = new Date(),
+  lastUpdate,
   onDownloadPDF
 }) => {
   const { t } = useTranslation();
@@ -102,7 +102,7 @@ Position: ${formatCoordinates(platformCoordinates.lat, platformCoordinates.lng)}
               <div className="flex items-center space-x-4 text-sm text-gray-500">
                 <div className="flex items-center space-x-1">
                   <Clock className="w-4 h-4" />
-                  <span>{t('header.dashboard.lastUpdate')}: {formatLastUpdate(lastUpdate)}</span>
+                  <span>{t('header.dashboard.lastUpdate')}: {lastUpdate ? formatLastUpdate(lastUpdate) : (clientTime ? formatLastUpdate(clientTime) : '...')}</span>
                 </div>
               </div>
             </div>
