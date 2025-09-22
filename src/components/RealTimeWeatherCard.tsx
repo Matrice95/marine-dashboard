@@ -21,6 +21,7 @@ import { useTranslation } from '@/contexts/TranslationContext';
 
 interface RealTimeWeatherCardProps {
   data: MarineWeatherData;
+  lastUpdate?: Date;
   className?: string;
 }
 
@@ -36,7 +37,11 @@ interface WeatherMetric {
   borderColor: string;
 }
 
-export const RealTimeWeatherCard: React.FC<RealTimeWeatherCardProps> = ({ data, className = '' }) => {
+export const RealTimeWeatherCard: React.FC<RealTimeWeatherCardProps> = ({ 
+  data, 
+  lastUpdate, 
+  className = '' 
+}) => {
   const { t } = useTranslation();
   
   // Récupérer les dernières données (les plus récentes)
@@ -260,7 +265,11 @@ export const RealTimeWeatherCard: React.FC<RealTimeWeatherCardProps> = ({ data, 
             {t('realTimeWeather.title')}
           </h2>
           <div className="text-sm text-gray-500">
-            {t('realTimeWeather.lastMeasurement')}: {new Date(latestWind.timestamp).toLocaleTimeString('fr-FR')}
+            {t('realTimeWeather.lastMeasurement')}: {
+              lastUpdate 
+                ? lastUpdate.toLocaleTimeString('fr-FR') 
+                : new Date(latestWind.timestamp).toLocaleTimeString('fr-FR')
+            }
           </div>
         </div>
         <p className="text-gray-600 mt-2">
@@ -300,28 +309,30 @@ export const RealTimeWeatherCard: React.FC<RealTimeWeatherCardProps> = ({ data, 
       </div>
 
       {/* Légende des niveaux de criticité */}
-      <div className="mt-6 bg-gray-50 rounded-lg p-4">
-        <h3 className="text-sm font-semibold text-gray-700 mb-3">{t('realTimeWeather.criticality.title')}</h3>
-        <div className="flex flex-wrap gap-4 text-xs">
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 bg-green-200 border border-green-300 rounded"></div>
-            <span>{t('realTimeWeather.criticality.low')}</span>
+      <div className="mt-8 bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl p-6 border border-gray-200 shadow-sm">
+        <h3 className="text-lg font-bold text-gray-800 mb-4 text-center">
+          {t('realTimeWeather.criticality.title')}
+        </h3>
+        <div className="flex flex-wrap justify-center items-center gap-6">
+          <div className="flex items-center gap-3 bg-white rounded-lg px-4 py-2 shadow-sm border border-green-200">
+            <div className="w-6 h-6 bg-green-500 border-2 border-green-600 rounded-lg shadow-sm"></div>
+            <span className="text-sm font-semibold text-gray-700">{t('realTimeWeather.criticality.low')}</span>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 bg-yellow-200 border border-yellow-300 rounded"></div>
-            <span>{t('realTimeWeather.criticality.moderate')}</span>
+          <div className="flex items-center gap-3 bg-white rounded-lg px-4 py-2 shadow-sm border border-yellow-200">
+            <div className="w-6 h-6 bg-yellow-500 border-2 border-yellow-600 rounded-lg shadow-sm"></div>
+            <span className="text-sm font-semibold text-gray-700">{t('realTimeWeather.criticality.moderate')}</span>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 bg-orange-200 border border-orange-300 rounded"></div>
-            <span>{t('realTimeWeather.criticality.high')}</span>
+          <div className="flex items-center gap-3 bg-white rounded-lg px-4 py-2 shadow-sm border border-orange-200">
+            <div className="w-6 h-6 bg-orange-500 border-2 border-orange-600 rounded-lg shadow-sm"></div>
+            <span className="text-sm font-semibold text-gray-700">{t('realTimeWeather.criticality.high')}</span>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 bg-red-200 border border-red-300 rounded"></div>
-            <span>{t('realTimeWeather.criticality.critical')}</span>
+          <div className="flex items-center gap-3 bg-white rounded-lg px-4 py-2 shadow-sm border border-red-200">
+            <div className="w-6 h-6 bg-red-500 border-2 border-red-600 rounded-lg shadow-sm"></div>
+            <span className="text-sm font-semibold text-gray-700">{t('realTimeWeather.criticality.critical')}</span>
           </div>
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-orange-600" />
-            <span>{t('realTimeWeather.criticality.activeAlert')}</span>
+          <div className="flex items-center gap-3 bg-white rounded-lg px-4 py-2 shadow-sm border border-amber-200">
+            <AlertTriangle className="w-6 h-6 text-amber-600 drop-shadow-sm" />
+            <span className="text-sm font-semibold text-gray-700">{t('realTimeWeather.criticality.activeAlert')}</span>
           </div>
         </div>
       </div>

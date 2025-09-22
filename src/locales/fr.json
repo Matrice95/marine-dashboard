@@ -7,15 +7,16 @@
   "header": {
     "dashboard": {
       "title": "Surveillance Météo",
-      "platform": "Plateforme Marine Alpha",
+      "platform": "CNR International (Côte d'Ivoire SARL)",
       "lastUpdate": "Dernière mise à jour",
       "realTimeData": "Données en temps réel",
       "autoUpdate": "Actualisation automatique",
+      "loadingData": "Chargement des données...",
+      "ensembleForecast": "Prévisions d'Ensemble",
       "downloadPDF": "Télécharger le bulletin PDF",
       "surveillancePeriod": "Période de surveillance",
       "dataType": "Type de données",
       "timeResolution": "Résolution temporelle",
-      "ensembleForecast": "Ensemble forecast",
       "hourly": "Horaire",
       "days": "jours"
     }
@@ -96,7 +97,7 @@
       "satellite": "Satellite"
     },
     "popup": {
-      "title": "Plateforme Marine Alpha",
+      "title": "CNR International (Côte d'Ivoire SARL)",
       "type": "Station météorologique offshore",
       "wind": "Vent",
       "waves": "Vagues",

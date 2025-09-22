@@ -7,10 +7,11 @@
   "header": {
     "dashboard": {
       "title": "Weather Monitoring",
-      "platform": "Marine Platform Alpha",
+      "platform": "CNR International (Côte d'Ivoire SARL)",
       "lastUpdate": "Last update",
       "realTimeData": "Real-time data",
       "autoUpdate": "Auto-refresh",
+      "loadingData": "Loading data...",
       "downloadPDF": "Download PDF bulletin",
       "surveillancePeriod": "Monitoring period",
       "dataType": "Data type",
@@ -96,7 +97,7 @@
       "satellite": "Satellite"
     },
     "popup": {
-      "title": "Marine Platform Alpha",
+      "title": "CNR International (Côte d'Ivoire SARL)",
       "type": "Offshore weather station",
       "wind": "Wind",
       "waves": "Waves",

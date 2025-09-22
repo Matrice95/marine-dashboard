@@ -249,9 +249,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-hidden">
+      <div className="bg-white rounded-xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col">
         {/* En-tête */}
-        <div className="bg-gradient-to-r from-blue-600 to-cyan-600 text-white p-6">
+        <div className="bg-gradient-to-r from-blue-600 to-cyan-600 text-white p-6 flex-shrink-0">
           <div className="flex justify-between items-center">
             <h2 className="text-2xl font-bold flex items-center gap-3">
               <div className="bg-white bg-opacity-20 rounded-lg p-2">
@@ -271,7 +271,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </p>
         </div>
 
-        <div className="flex h-[600px]">
+        <div className="flex flex-1 min-h-0">
           {/* Sidebar - Liste des paramètres */}
           <div className="w-1/3 bg-gray-50 border-r border-gray-200 overflow-y-auto">
             <div className="p-4">
@@ -378,7 +378,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* Pied de page */}
-        <div className="bg-gray-50 px-6 py-4 flex justify-between items-center border-t border-gray-200">
+        <div className="bg-gray-50 px-6 py-4 flex justify-between items-center border-t border-gray-200 flex-shrink-0">
           <button
             onClick={resetToDefaults}
             className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-800 hover:bg-gray-200 rounded-lg transition-colors"

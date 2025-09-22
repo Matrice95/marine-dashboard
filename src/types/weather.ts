@@ -1,5 +1,20 @@
 // Types pour les données météorologiques marines
 
+// Types pour les erreurs API
+export interface ApiError {
+  message: string;
+  status?: number;
+  timestamp: Date;
+}
+
+// État des données météorologiques
+export interface WeatherDataState {
+  data: MarineWeatherData | null;
+  loading: boolean;
+  error: string | null;
+  lastUpdate: Date | null;
+}
+
 export interface WindData {
   timestamp: string;
   windSpeed10m: number; // vitesse vent moyen à 10m (kt)

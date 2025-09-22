@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { WindChart } from '@/components/charts/WindChart';
 import { WaveChart } from '@/components/charts/WaveChart';
 import { CurrentChart } from '@/components/charts/CurrentChart';
@@ -11,60 +11,57 @@ import { OffshoreMap } from '@/components/OffshoreMap';
 import { GlobalHeader } from '@/components/GlobalHeader';
 import { DashboardHeader } from '@/components/DashboardHeader';
 import { useSettings } from '@/hooks/useSettings';
-import { WeatherUtils } from '@/utils/weather';
-import { MarineWeatherData } from '@/types/weather';
+import { useWeatherData } from '@/hooks/useWeatherData';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { AlertTriangle } from 'lucide-react';
 
 const MarineDashboard: React.FC = () => {
   const { t } = useTranslation();
-  const [weatherData, setWeatherData] = useState<MarineWeatherData | null>(null);
-  const [lastUpdate, setLastUpdate] = useState<Date>(new Date());
-  const [isLoading, setIsLoading] = useState(false);
+  const { data: weatherData, loading, error, lastUpdate, refetch } = useWeatherData();
   
   const { getGlobalAlertLevel, isLoaded } = useSettings();
   
   // Calculer le niveau d'alerte dynamiquement
   const alertLevel = isLoaded && weatherData ? getGlobalAlertLevel(weatherData as unknown as Record<string, unknown>) : 'none';
 
-  // Simulation de données en temps réel
-  const generateMockData = (): MarineWeatherData => {
-    return {
-      wind: WeatherUtils.generateMockWindData(5),
-      waves: WeatherUtils.generateMockWaveData(5),
-      currents: WeatherUtils.generateMockCurrentData(5),
-      waterLevel: WeatherUtils.generateMockWaterLevelData(5),
-      ensemble: WeatherUtils.generateMockEnsembleData(5),
-    };
-  };
-
-  // Charger les données initiales
-  useEffect(() => {
-    setWeatherData(generateMockData());
-  }, []);
-
-  // Fonction de rafraîchissement
+  // Fonction de rafraîchissement manual des données
   const refreshData = async () => {
-    setIsLoading(true);
-    
-    // Simulation d'un appel API
-    setTimeout(() => {
-      setWeatherData(generateMockData());
-      setLastUpdate(new Date());
-      setIsLoading(false);
-      
-      // Le niveau d'alerte sera calculé automatiquement par getGlobalAlertLevel
-    }, 1000);
+    console.log('🔄 Rafraîchissement manuel des données...');
+    console.log('🌊 Forçage d\'une nouvelle récupération API...');
+    refetch();
   };
 
-  // Auto-refresh toutes les 10 minutes (simulation)
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setWeatherData(generateMockData());
-      setLastUpdate(new Date());
-    }, 10 * 60 * 1000); // 10 minutes
+  // Composant de chargement
+  if (loading && !weatherData) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-cyan-100 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">{t('header.dashboard.loadingData')}</p>
+          <p className="text-sm text-gray-500 mt-2">Open-Meteo API • Côte d&apos;Ivoire</p>
+        </div>
+      </div>
+    );
+  }
 
-    return () => clearInterval(interval);
-  }, []);
+  // Composant d'erreur
+  if (error && !weatherData) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-red-50 to-orange-100 flex items-center justify-center">
+        <div className="text-center max-w-md mx-auto p-6">
+          <AlertTriangle className="w-16 h-16 text-red-600 mx-auto mb-4" />
+          <h2 className="text-xl font-bold text-gray-800 mb-2">Erreur de connexion</h2>
+          <p className="text-gray-600 mb-4">{error}</p>
+          <button
+            onClick={refreshData}
+            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            Réessayer
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!weatherData) {
     return (
@@ -82,16 +79,16 @@ const MarineDashboard: React.FC = () => {
       {/* En-tête globale MarineWatch Pro */}
       <GlobalHeader 
         onRefresh={refreshData}
-        isRefreshing={isLoading}
+        isRefreshing={loading}
         alertLevel={alertLevel}
         notificationCount={3}
       />
 
       {/* En-tête du tableau de bord */}
       <DashboardHeader 
-        platformName="Plateforme Marine Alpha"
-        platformCoordinates={{ lat: 46.2276, lng: -2.9513 }}
-        lastUpdate={lastUpdate}
+        platformName="CNR International (Côte d'Ivoire SARL)"
+        platformCoordinates={{ lat: 5.0333, lng: -4.4500 }}
+        lastUpdate={lastUpdate || undefined}
         onDownloadPDF={() => {
           // Fonction de génération PDF personnalisée
           console.log('Génération du rapport PDF...');
@@ -103,7 +100,7 @@ const MarineDashboard: React.FC = () => {
         <div className="space-y-8">
           
           {/* Section 0: Données en Temps Réel */}
-          <RealTimeWeatherCard data={weatherData} />
+          <RealTimeWeatherCard data={weatherData} lastUpdate={lastUpdate || undefined} />
           
           {/* Section 0.5: Carte de Position Offshore */}
           <OffshoreMap data={weatherData} />

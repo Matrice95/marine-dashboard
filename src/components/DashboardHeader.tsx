@@ -19,8 +19,8 @@ interface DashboardHeaderProps {
 }
 
 export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
-  platformName = "Plateforme Marine Alpha",
-  platformCoordinates = { lat: 46.2276, lng: -2.9513 },
+  platformName = "CNR International (Côte d'Ivoire SARL)",
+  platformCoordinates = { lat: 5.0333, lng: -4.4500 },
   lastUpdate = new Date(),
   onDownloadPDF
 }) => {

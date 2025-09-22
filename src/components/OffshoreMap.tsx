@@ -60,11 +60,11 @@ export const OffshoreMap: React.FC<OffshoreMapProps> = ({ data, className = '' }
   const [customIcon, setCustomIcon] = useState<L.DivIcon | null>(null);
   const [activeLayer, setActiveLayer] = useState<MapLayer>('osm');
 
-  // Position de la plateforme offshore (exemple: au large de la côte atlantique française)
+  // Position de la plateforme offshore (Côte d'Ivoire) - Coordonnées GPS précises
   const platformPosition: PlatformPosition = {
-    lat: 46.2276,
-    lng: -2.9513,
-    name: t('map.popup.title'),
+    lat: 5.0333,
+    lng: -4.4500,
+    name: 'CNR International (Côte d\'Ivoire SARL)',
     type: t('map.popup.type')
   };
 
@@ -212,7 +212,7 @@ export const OffshoreMap: React.FC<OffshoreMapProps> = ({ data, className = '' }
       <div className="h-96 w-full rounded-lg overflow-hidden border border-gray-300">
         <MapContainer
           center={[platformPosition.lat, platformPosition.lng]}
-          zoom={10}
+          zoom={9}
           style={{ height: '100%', width: '100%' }}
           scrollWheelZoom={true}
         >
@@ -337,28 +337,28 @@ export const OffshoreMap: React.FC<OffshoreMapProps> = ({ data, className = '' }
       </div>
 
       {/* Informations de navigation */}
-      <div className="mt-4 bg-gray-50 rounded-lg p-4">
+      <div className="mt-4 bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
           <div className="flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-gray-600" />
-            <span className="font-medium">{t('map.info.position')}:</span>
-            <span className="text-gray-600">
+            <MapPin className="w-4 h-4 text-blue-600" />
+            <span className="font-semibold text-gray-800">{t('map.info.position')}:</span>
+            <span className="text-gray-700">
               {platformPosition.lat.toFixed(4)}°N, {Math.abs(platformPosition.lng).toFixed(4)}°O
             </span>
           </div>
           
           <div className="flex items-center gap-2">
-            <Layers className="w-4 h-4 text-gray-600" />
-            <span className="font-medium">{t('map.info.controls')}:</span>
-            <span className="text-gray-600">
+            <Layers className="w-4 h-4 text-green-600" />
+            <span className="font-semibold text-gray-800">{t('map.info.controls')}:</span>
+            <span className="text-gray-700">
               {t('map.info.useLayerSelector')}
             </span>
           </div>
           
           <div className="flex items-center gap-2">
-            <Activity className="w-4 h-4 text-gray-600" />
-            <span className="font-medium">{t('map.info.data')}:</span>
-            <span className="text-gray-600">
+            <Activity className="w-4 h-4 text-purple-600" />
+            <span className="font-semibold text-gray-800">{t('map.info.data')}:</span>
+            <span className="text-gray-700">
               {t('map.info.clickMarker')}
             </span>
           </div>

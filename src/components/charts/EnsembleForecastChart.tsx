@@ -38,6 +38,25 @@ interface EnsembleForecastProps {
 
 export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, className = '' }) => {
   const { t } = useTranslation();
+  
+  // Vérification de sécurité pour éviter l'erreur si data est undefined
+  if (!data || !Array.isArray(data) || data.length === 0) {
+    return (
+      <div className={`bg-white rounded-lg shadow-lg p-6 ${className}`}>
+        <h3 className="text-lg font-semibold mb-4 text-gray-800">
+          {t('header.dashboard.ensembleForecast')}
+        </h3>
+        <div className="flex items-center justify-center h-64 text-gray-500">
+          <div className="text-center">
+            <div className="animate-pulse text-sm">
+              {t('header.dashboard.loadingData')}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  
   const labels = data.map(item => {
     const date = new Date(item.timestamp);
     return date.toLocaleTimeString(t('locale') as string, { 
@@ -223,7 +242,11 @@ export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, c
             
             // Calculer les secteurs de probabilité
             const meanDirection = item.windDirectionMean;
-            const [minUncertainty, maxUncertainty] = item.windDirectionUncertainty;
+            const [minOffset, maxOffset] = item.windDirectionUncertainty; // Offsets par rapport à la moyenne
+            
+            // Calculer les angles absolus pour le secteur d'incertitude
+            const startAngle = (meanDirection + minOffset + 360) % 360; // Direction min
+            const endAngle = (meanDirection + maxOffset + 360) % 360;   // Direction max
             
             // SVG pour le diagramme circulaire
             const CircularDiagram = () => {
@@ -241,12 +264,15 @@ export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, c
               
               // Créer le secteur d'incertitude
               const uncertaintyPath = () => {
-                const startAngle = meanDirection + minUncertainty;
-                const endAngle = meanDirection + maxUncertainty;
-                const startCoords = angleToCoords(startAngle, radius);
-                const endCoords = angleToCoords(endAngle, radius);
+                const arcStartAngle = startAngle;
+                const arcEndAngle = endAngle;
+                const startCoords = angleToCoords(arcStartAngle, radius);
+                const endCoords = angleToCoords(arcEndAngle, radius);
                 
-                const largeArcFlag = Math.abs(maxUncertainty - minUncertainty) > 180 ? 1 : 0;
+                // Calculer si l'arc est supérieur à 180° pour le flag large-arc
+                let angleDiff = endAngle - startAngle;
+                if (angleDiff < 0) angleDiff += 360;
+                const largeArcFlag = angleDiff > 180 ? 1 : 0;
                 
                 return `M ${center} ${center} L ${startCoords.x} ${startCoords.y} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${endCoords.x} ${endCoords.y} Z`;
               };
@@ -337,7 +363,7 @@ export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, c
                     {item.windSpeed50mMean.toFixed(1)} kt
                   </div>
                   <div className="text-xs text-gray-500">
-                    ±{Math.round((maxUncertainty - minUncertainty) / 2)}°
+                    ±{Math.round((maxOffset - minOffset) / 2)}°
                   </div>
                 </div>
               </div>
