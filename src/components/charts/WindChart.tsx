@@ -41,10 +41,23 @@ export const WindChart: React.FC<WindChartProps> = ({ data, className = '' }) =>
   
   // État pour gérer la date du jour côté client
   const [today, setToday] = useState<string>('');
+  const [isClient, setIsClient] = useState(false);
   
   useEffect(() => {
+    setIsClient(true);
     setToday(new Date().toDateString());
   }, []);
+  
+  // Éviter le formatage des dates avant l'hydratation
+  if (!isClient) {
+    return (
+      <div className={`bg-white rounded-lg shadow-lg p-6 ${className}`} data-chart-component="wind-complete">
+        <div className="h-[500px] w-full flex items-center justify-center">
+          <div className="text-gray-500">Chargement du graphique...</div>
+        </div>
+      </div>
+    );
+  }
   
   // Préparation des données pour Chart.js
   const labels = data.map(item => {
@@ -119,6 +132,7 @@ export const WindChart: React.FC<WindChartProps> = ({ data, className = '' }) =>
           font: {
             size: 12,
           },
+          color: '#374151', // Couleur plus visible pour le texte de la légende
           generateLabels: function(chart) {
             const original = ChartJS.defaults.plugins.legend.labels.generateLabels;
             const labels = original.call(this, chart);
@@ -233,8 +247,8 @@ export const WindChart: React.FC<WindChartProps> = ({ data, className = '' }) =>
 
   // Composant pour les flèches de direction
   const WindDirectionArrows = () => (
-    <div className="mt-6 p-4 bg-gray-50 rounded-lg">
-      <h4 className="text-sm font-semibold mb-3 text-center">Direction du Vent</h4>
+    <div className="mt-6 p-4 bg-gray-50 rounded-lg" data-direction-container="wind">
+      <h4 className="text-sm font-semibold mb-3 text-center text-gray-800">Direction du Vent</h4>
       <div className="grid grid-cols-4 md:grid-cols-10 lg:grid-cols-20 gap-2">
         {data.map((item, index) => {
           const date = new Date(item.timestamp);
@@ -242,10 +256,10 @@ export const WindChart: React.FC<WindChartProps> = ({ data, className = '' }) =>
           
           return (
             <div key={index} className="flex flex-col items-center">
-              <div className="text-xs text-gray-600 mb-1">
+              <div className="text-xs text-gray-700 mb-1 font-medium">
                 {date.getDate()}/{date.getMonth() + 1}
               </div>
-              <div className="text-xs text-gray-500 mb-2">
+              <div className="text-xs text-gray-600 mb-2 font-medium">
                 {String(date.getHours()).padStart(2, '0')}h
               </div>
               <div 
@@ -255,13 +269,13 @@ export const WindChart: React.FC<WindChartProps> = ({ data, className = '' }) =>
                 title={`${WeatherUtils.windDirectionToText(item.windDirection)} - ${Math.round(item.windDirection)}°`}
               >
                 <ChevronDown 
-                  className="w-4 h-4 text-gray-700"
+                  className="w-4 h-4 text-gray-800"
                   style={{
                     transform: `rotate(${item.windDirection}deg)`,
                   }}
                 />
               </div>
-              <div className="text-xs mt-1 text-gray-600">
+              <div className="text-xs mt-1 text-gray-800 font-semibold">
                 {WeatherUtils.windDirectionToText(item.windDirection)}
               </div>
             </div>
@@ -272,8 +286,8 @@ export const WindChart: React.FC<WindChartProps> = ({ data, className = '' }) =>
   );
 
   return (
-    <div className={`bg-white rounded-lg shadow-lg p-6 ${className}`}>
-      <div className="h-[500px] w-full">
+    <div className={`bg-white rounded-lg shadow-lg p-6 ${className}`} data-chart-component="wind-complete">
+      <div className="h-[500px] w-full" data-chart-type="wind">
         <Line data={chartData} options={options} />
       </div>
       <WindDirectionArrows />

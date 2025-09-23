@@ -41,10 +41,23 @@ export const WaveChart: React.FC<WaveChartProps> = ({ data, className = '' }) =>
   
   // État pour gérer la date du jour côté client
   const [today, setToday] = useState<string>('');
+  const [isClient, setIsClient] = useState(false);
   
   useEffect(() => {
+    setIsClient(true);
     setToday(new Date().toDateString());
   }, []);
+  
+  // Éviter le formatage des dates avant l'hydratation
+  if (!isClient) {
+    return (
+      <div className={`bg-white rounded-lg shadow-lg p-6 ${className}`} data-chart-component="wave-complete">
+        <div className="h-[500px] w-full flex items-center justify-center">
+          <div className="text-gray-500">Chargement du graphique...</div>
+        </div>
+      </div>
+    );
+  }
   
   const labels = data.map(item => {
     const date = new Date(item.timestamp);
@@ -236,20 +249,20 @@ export const WaveChart: React.FC<WaveChartProps> = ({ data, className = '' }) =>
 
   // Composant pour la direction des vagues et périodes
   const WaveDirectionAndPeriod = () => (
-    <div className="mt-6 space-y-4">
+    <div className="mt-6 space-y-4" data-direction-container="wave">
       {/* Direction des vagues */}
       <div className="p-4 bg-blue-50 rounded-lg">
-        <h4 className="text-sm font-semibold mb-3 text-center">Direction des Vagues</h4>
+        <h4 className="text-sm font-semibold mb-3 text-center text-gray-800">Direction des Vagues</h4>
         <div className="grid grid-cols-4 md:grid-cols-10 lg:grid-cols-20 gap-2">
           {data.map((item, index) => {
             const date = new Date(item.timestamp);
             
             return (
               <div key={index} className="flex flex-col items-center">
-                <div className="text-xs text-gray-600 mb-1">
+                <div className="text-xs text-gray-700 mb-1 font-medium">
                   {date.getDate()}/{date.getMonth() + 1}
                 </div>
-                <div className="text-xs text-gray-500 mb-2">
+                <div className="text-xs text-gray-600 mb-2 font-medium">
                   {String(date.getHours()).padStart(2, '0')}h
                 </div>
                 <div 
@@ -257,13 +270,13 @@ export const WaveChart: React.FC<WaveChartProps> = ({ data, className = '' }) =>
                   title={`Direction: ${Math.round(item.waveDirection)}°`}
                 >
                   <Waves 
-                    className="w-4 h-4 text-blue-600"
+                    className="w-4 h-4 text-blue-700"
                     style={{
                       transform: `rotate(${item.waveDirection}deg)`,
                     }}
                   />
                 </div>
-                <div className="text-xs mt-1 text-gray-600 text-center">
+                <div className="text-xs mt-1 text-gray-800 text-center font-semibold">
                   {Math.round(item.waveDirection)}°
                 </div>
               </div>
@@ -274,7 +287,7 @@ export const WaveChart: React.FC<WaveChartProps> = ({ data, className = '' }) =>
 
       {/* Période des vagues (toutes les valeurs sur 5 jours) */}
       <div className="p-4 bg-gray-50 rounded-lg">
-        <h4 className="text-sm font-semibold mb-3 text-center">Période des Vagues (Tz) - 5 jours</h4>
+        <h4 className="text-sm font-semibold mb-3 text-center text-gray-800">Période des Vagues (Tz) - 5 jours</h4>
         <div className="grid grid-cols-4 md:grid-cols-10 lg:grid-cols-20 gap-2">
           {data.map((item, index) => {
             const date = new Date(item.timestamp);
@@ -284,16 +297,16 @@ export const WaveChart: React.FC<WaveChartProps> = ({ data, className = '' }) =>
               <div key={index} className={`text-center p-2 rounded-lg transition-all ${
                 isToday ? 'bg-blue-100 border-2 border-blue-300' : 'bg-white border border-gray-200'
               }`}>
-                <div className="text-xs text-gray-600">
+                <div className="text-xs text-gray-700 font-medium">
                   {date.getDate()}/{date.getMonth() + 1}
                 </div>
-                <div className="text-xs text-gray-500">
+                <div className="text-xs text-gray-600 font-medium">
                   {String(date.getHours()).padStart(2, '0')}h
                 </div>
                 <div className="text-lg font-bold text-blue-600 mt-1">
                   {item.wavePeriod.toFixed(1)}
                 </div>
-                <div className="text-xs text-gray-500">
+                <div className="text-xs text-gray-700 font-medium">
                   sec
                 </div>
               </div>
@@ -305,8 +318,8 @@ export const WaveChart: React.FC<WaveChartProps> = ({ data, className = '' }) =>
   );
 
   return (
-    <div className={`bg-white rounded-lg shadow-lg p-6 ${className}`}>
-      <div className="h-[500px] w-full">
+    <div className={`bg-white rounded-lg shadow-lg p-6 ${className}`} data-chart-component="wave-complete">
+      <div className="h-[500px] w-full" data-chart-type="wave">
         <Line data={chartData} options={options} />
       </div>
       <WaveDirectionAndPeriod />

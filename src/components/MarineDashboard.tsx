@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { WindChart } from '@/components/charts/WindChart';
 import { WaveChart } from '@/components/charts/WaveChart';
 import { CurrentChart } from '@/components/charts/CurrentChart';
@@ -10,6 +10,7 @@ import { RealTimeWeatherCard } from '@/components/RealTimeWeatherCard';
 import { OffshoreMap } from '@/components/OffshoreMap';
 import { GlobalHeader } from '@/components/GlobalHeader';
 import { DashboardHeader } from '@/components/DashboardHeader';
+import { PDFBulletinModal } from '@/components/PDFBulletinModal';
 import { useWeatherData, triggerGlobalRefresh } from '@/hooks/useWeatherData';
 import { useRealTimeAlerts } from '@/hooks/useRealTimeAlerts';
 import { useTranslation } from '@/contexts/TranslationContext';
@@ -19,8 +20,19 @@ const MarineDashboard: React.FC = () => {
   const { t } = useTranslation();
   const { data: weatherData, loading, error, lastUpdate } = useWeatherData();
   
+  // État pour la modal PDF
+  const [showPDFModal, setShowPDFModal] = useState(false);
+  
+  // État d'hydratation pour éviter les erreurs SSR/Client
+  const [isHydrated, setIsHydrated] = useState(false);
+  
   // Utiliser les alertes temps réel au lieu de l'ancien système
   const { globalLevel: alertLevel } = useRealTimeAlerts();
+
+  // Effet pour marquer l'hydratation comme terminée
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
 
   // Fonction de rafraîchissement manual des données
   const refreshData = async () => {
@@ -29,7 +41,20 @@ const MarineDashboard: React.FC = () => {
     triggerGlobalRefresh();
   };
 
-  // Composant de chargement
+  // Affichage de base pendant l'hydratation
+  if (!isHydrated) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-cyan-100 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Chargement des données météorologiques...</p>
+          <p className="text-sm text-gray-500 mt-2">Open-Meteo API • Côte d&apos;Ivoire</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Composant de chargement (après hydratation)
   if (loading && !weatherData) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-cyan-100 flex items-center justify-center">
@@ -86,10 +111,7 @@ const MarineDashboard: React.FC = () => {
         platformName="CNR International (Côte d'Ivoire SARL)"
         platformCoordinates={{ lat: 5.0333, lng: -4.4500 }}
         lastUpdate={lastUpdate || undefined}
-        onDownloadPDF={() => {
-          // Fonction de génération PDF personnalisée
-          console.log('Génération du rapport PDF...');
-        }}
+        onDownloadPDF={() => setShowPDFModal(true)}
       />
 
       {/* Contenu principal */}
@@ -169,6 +191,17 @@ const MarineDashboard: React.FC = () => {
 
         </div>
       </main>
+
+      {/* Modal PDF */}
+      {weatherData && (
+        <PDFBulletinModal
+          isOpen={showPDFModal}
+          onClose={() => setShowPDFModal(false)}
+          weatherData={weatherData}
+          platformName="CNR International (Côte d'Ivoire SARL)"
+          platformCoordinates={{ lat: 5.0333, lng: -4.4500 }}
+        />
+      )}
 
       {/* Pied de page */}
       <footer className="bg-white border-t border-gray-200 mt-12">

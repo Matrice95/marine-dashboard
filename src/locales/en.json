@@ -178,7 +178,7 @@
     "meanPeriod": "Mean period (Tm) - - -",
     "wavePeriodAxis": "Wave period (s)",
     "waveHeightAxis": "Wave height (m)",
-    "waveTitle": "Waves - Heights and Periods (12h)",
+    "waveTitle": "Waves - Heights and Periods (6h)",
     "totalSpeed": "Total speed ——",
     "residualComponent": "Residual component - - -",
     "tidalComponent": "Tidal component ——",

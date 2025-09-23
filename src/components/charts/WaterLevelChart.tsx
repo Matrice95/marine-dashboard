@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -39,12 +39,30 @@ interface WaterLevelChartProps {
 export const WaterLevelChart: React.FC<WaterLevelChartProps> = ({ data, className = '' }) => {
   const { t } = useTranslation();
   
+  // État pour éviter l'erreur d'hydratation
+  const [isClient, setIsClient] = useState(false);
+  
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+  
+  // Éviter le formatage des dates avant l'hydratation
+  if (!isClient) {
+    return (
+      <div className={`bg-white rounded-lg shadow-lg p-6 ${className}`} data-chart-component="waterlevel-complete">
+        <div className="h-[400px] w-full flex items-center justify-center">
+          <div className="text-gray-500">Chargement du graphique...</div>
+        </div>
+      </div>
+    );
+  }
+  
   const labels = data.map(item => {
     const date = new Date(item.timestamp);
     return date.toLocaleTimeString(t('locale') as string, { 
       hour: '2-digit',
       hour12: false
-    }).slice(0, 2); // Garder seulement l'heure (00, 06, 12, 18)
+    }).slice(0, 2);
   });
 
   const chartData = {
@@ -77,22 +95,10 @@ export const WaterLevelChart: React.FC<WaterLevelChartProps> = ({ data, classNam
       },
       legend: {
         position: 'top' as const,
-        labels: {
-          usePointStyle: false,
-          boxWidth: 40,
-          boxHeight: 3,
-          font: {
-            size: 12,
-          }
-        }
       },
       title: {
         display: true,
         text: t('chart.waterLevelTitle'),
-        font: {
-          size: 16,
-          weight: 'bold',
-        }
       },
     },
     scales: {
@@ -101,27 +107,7 @@ export const WaterLevelChart: React.FC<WaterLevelChartProps> = ({ data, classNam
         title: {
           display: true,
           text: t('chart.timeHours'),
-          font: {
-            size: 12,
-            weight: 'bold',
-          }
         },
-        ticks: {
-          font: {
-            size: 11,
-          },
-          callback: function(value, index) {
-            // Afficher seulement les heures 00, 06, 12, 18 (pas de temps de 6h)
-            const label = labels[index];
-            if (label) {
-              const hour = label.slice(0, 2); // Extraire les 2 premiers caractères (l'heure)
-              if (['00', '06', '12', '18'].includes(hour)) {
-                return label;
-              }
-            }
-            return '';
-          }
-        }
       },
       y: {
         type: 'linear' as const,
@@ -130,18 +116,14 @@ export const WaterLevelChart: React.FC<WaterLevelChartProps> = ({ data, classNam
         title: {
           display: true,
           text: t('chart.waterLevelAxis'),
-          font: {
-            size: 12,
-            weight: 'bold',
-          }
         },
       }
     }
   };
 
   return (
-    <div className={`bg-white rounded-lg shadow-lg p-6 ${className}`}>
-      <div className="h-80 mb-6">
+    <div className={`bg-white rounded-lg shadow-lg p-6 ${className}`} data-chart-component="waterlevel-complete">
+      <div className="h-80 mb-6" data-chart-type="water-level">
         <Line data={chartData} options={options} />
       </div>
       
@@ -150,14 +132,6 @@ export const WaterLevelChart: React.FC<WaterLevelChartProps> = ({ data, classNam
           <h4 className="text-sm font-semibold text-blue-800 mb-3">
             🌊 {t('chart.tidalSummaryTitle')}
           </h4>
-          <div className="space-y-2 text-xs text-gray-600">
-            <div className="bg-white rounded p-2">
-              <strong>LAT</strong> - {t('chart.latDescription')}
-            </div>
-            <div className="bg-white rounded p-2">
-              {t('chart.normalCycleDescription')}
-            </div>
-          </div>
         </div>
       </div>
     </div>

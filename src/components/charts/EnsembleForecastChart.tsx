@@ -231,7 +231,7 @@ export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, c
   // Composant pour les diagrammes circulaires de direction
   const WindDirectionCircles = () => {
     return (
-      <div className="mt-6 space-y-4">
+      <div className="mt-6 space-y-4" data-direction-container="ensemble">
         <h3 className="text-lg font-semibold text-center text-black">
           {t('charts.ensembleForecast.directionTitle')}
         </h3>
@@ -388,8 +388,8 @@ export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, c
   };
 
   return (
-    <div className={`bg-white rounded-lg shadow-lg p-6 ${className}`}>
-      <div className="h-[500px] w-full">
+    <div className={`bg-white rounded-lg shadow-lg p-6 ${className}`} data-chart-component="ensemble-complete">
+      <div className="h-[500px] w-full" data-chart-type="ensemble">
         <Line data={chartData} options={options} />
       </div>
       <WindDirectionCircles />

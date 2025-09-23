@@ -40,21 +40,29 @@ interface TranslationProviderProps {
 }
 
 export const TranslationProvider: React.FC<TranslationProviderProps> = ({ children }) => {
+  // État d'hydratation pour éviter les erreurs SSR/Client
+  const [isHydrated, setIsHydrated] = useState(false);
+  
   // Get initial language from localStorage or default to French
-  const [language, setLanguage] = useState<Language>(() => {
+  const [language, setLanguage] = useState<Language>('fr');
+
+  // Effet pour l'hydratation côté client
+  useEffect(() => {
     if (typeof window !== 'undefined') {
       const savedLanguage = localStorage.getItem('marine-dashboard-language') as Language;
-      return savedLanguage && (savedLanguage === 'fr' || savedLanguage === 'en') ? savedLanguage : 'fr';
+      if (savedLanguage && (savedLanguage === 'fr' || savedLanguage === 'en')) {
+        setLanguage(savedLanguage);
+      }
     }
-    return 'fr';
-  });
+    setIsHydrated(true);
+  }, []);
 
   // Save language to localStorage when it changes
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && isHydrated) {
       localStorage.setItem('marine-dashboard-language', language);
     }
-  }, [language]);
+  }, [language, isHydrated]);
 
   // Translation function
   const t = (key: string): string => {
