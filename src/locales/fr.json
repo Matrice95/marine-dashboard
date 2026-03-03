@@ -191,7 +191,26 @@
     "noTidalExtremes": "Aucune marée extrême détectée",
     "tidalSummaryTitle": "Résumé des Marées - Cycles quotidiens",
     "latDescription": "LAT (Lowest Astronomical Tide) = Niveau le plus bas des marées astronomiques",
-    "normalCycleDescription": "Cycle normal: 2 marées hautes et 2 marées basses par jour"
+    "normalCycleDescription": "Cycle normal: 2 marées hautes et 2 marées basses par jour",
+    "windTitle": "Données de Vent - Courbes Horaires (6h)",
+    "windSpeedAxisKt": "Vitesse du vent (kt)",
+    "windSpeedAxisMs": "Vitesse du vent (m/s)",
+    "windDirectionTitle": "Direction du Vent",
+    "waveDirectionTitle": "Direction des Vagues",
+    "wavePeriodTitle": "Période des Vagues (Tz) - 5 jours",
+    "waveHeightAxisFt": "Hauteur des vagues (ft)",
+    "currentSpeedAxisKt": "Vitesse du courant (kt)",
+    "currentDirectionTitle": "Direction du Courant (5 jours)",
+    "tooltipDirection": "Direction",
+    "tooltipPeriod": "Période",
+    "tooltipSpeedKt": "Vitesse en kt",
+    "tooltipValue": "Valeur",
+    "currentLegendWeak": "Faible (< 0.3 m/s)",
+    "currentLegendModerate": "Modéré (0.3-0.6 m/s)",
+    "currentLegendStrong": "Fort (0.6-1.0 m/s)",
+    "currentLegendVeryStrong": "Très fort (> 1.0 m/s)",
+    "loadingChart": "Chargement du graphique...",
+    "cardinalW": "O"
   },
   "directions": {
     "N": "N",
@@ -307,6 +326,26 @@
         "critical": "Effondrement - Cyclone imminent"
       }
     }
+  },
+  "dashboard": {
+    "loadingWeather": "Chargement des données météorologiques...",
+    "connectionError": "Erreur de connexion",
+    "retry": "Réessayer",
+    "fetchingRealTime": "Récupération des données temps réel...",
+    "realTimeError": "Erreur de récupération des données temps réel",
+    "dataUnavailable": "Données non disponibles"
+  },
+  "notifications": {
+    "activeAlerts": "{count} alerte(s) active(s)",
+    "refreshNotifications": "Actualiser les notifications",
+    "noImportantAlerts": "Aucune alerte importante",
+    "onlyHighAlerts": "Seules les alertes moyennes, élevées et critiques sont affichées",
+    "critical": "CRITIQUE",
+    "high": "ÉLEVÉ",
+    "medium": "MOYEN",
+    "value": "Valeur",
+    "refresh": "Actualiser",
+    "close": "Fermer"
   },
   "footer": {
     "title": "Dashboard Météorologique Maritime - Données aux conseils de la SODEXAM",

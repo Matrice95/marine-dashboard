@@ -17,14 +17,14 @@ export interface WeatherDataState {
 
 export interface WindData {
   timestamp: string;
-  windSpeed10m: number; // vitesse vent moyen à 10m (kt)
-  windGust10m: number; // rafales à 10m (kt)
-  windSpeed50m: number; // vitesse vent moyen à 50m (kt)
-  windGust50m: number; // rafales à 50m (kt)
+  windSpeed10m: number; // vitesse vent moyen à 10m (m/s)
+  windGust10m: number; // rafales à 10m (m/s)
+  windSpeed50m: number; // vitesse vent moyen à 50m (m/s)
+  windGust50m: number; // rafales à 50m (m/s, estimé)
   windDirection: number; // direction du vent en degrés
   windDirection10m: number; // direction du vent à 10m en degrés
   windDirection50m: number; // direction du vent à 50m en degrés
-  // Nouvelles données environnementales d'Open-Meteo Marine
+  // Données environnementales d'Open-Meteo
   airTemperature: number; // température de l'air (°C)
   seaTemperature: number; // température de la mer (°C)
   humidity: number; // humidité relative (%)
@@ -35,10 +35,10 @@ export interface WindData {
 
 export interface WaveData {
   timestamp: string;
-  significantHeight: number; // hauteur significative (m)
-  maxHeight: number; // hauteur maximale (m)
-  swellHeight: number; // composante de déferlement (m)
-  windWaveHeight: number; // houle de vent (m)
+  significantHeight: number; // hauteur significative Hs (m) - API directe
+  maxHeight: number; // hauteur maximale estimée (m) - Hmax ≈ 1.86 × Hs (Rayleigh)
+  swellHeight: number; // hauteur de houle (m) - API directe
+  windWaveHeight: number; // hauteur vagues de vent (m) - API directe
   waveDirection: number; // direction des vagues en degrés
   wavePeriod: number; // période des vagues (Tz) en secondes
   // Nouvelles données détaillées des vagues
@@ -50,12 +50,12 @@ export interface WaveData {
 
 export interface CurrentData {
   timestamp: string;
-  totalSpeed: number; // vitesse totale du courant (m/s)
-  residualSpeed: number; // composante résiduelle (m/s) - alias pour residualComponent
-  tidalSpeed: number; // composante de marée (m/s) - alias pour tidalComponent
-  residualComponent: number; // composante résiduelle (m/s)
-  tidalComponent: number; // composante de marée (m/s)
-  currentDirection: number; // direction du courant en degrés
+  totalSpeed: number; // vitesse totale du courant (m/s) - API directe, converti de km/h
+  residualSpeed: number; // composante résiduelle estimée (m/s) - ~30% du total
+  tidalSpeed: number; // composante de marée estimée (m/s) - ~70% du total
+  residualComponent: number; // alias résiduelle (m/s)
+  tidalComponent: number; // alias marée (m/s)
+  currentDirection: number; // direction du courant en degrés - API directe
 }
 
 export interface WaterLevelData {
@@ -67,11 +67,11 @@ export interface WaterLevelData {
 
 export interface EnsembleForecast {
   timestamp: string;
-  windSpeed50mMean: number; // moyenne d'ensemble à 50m (kt)
-  uncertainty5_95: [number, number]; // bande d'incertitude 5%-95%
-  uncertainty25_75: [number, number]; // bande d'incertitude 25%-75%
-  windDirectionMean: number; // direction probable
-  windDirectionUncertainty: [number, number]; // secteur de probabilité 5%-95%
+  windSpeed50mMean: number; // moyenne d'ensemble à 50m (m/s) - extrapolé depuis 10m, converti en kt à l'affichage
+  uncertainty5_95: [number, number]; // bande d'incertitude 5%-95% (m/s) - réels si ensemble API disponible
+  uncertainty25_75: [number, number]; // bande d'incertitude 25%-75% (m/s) - réels si ensemble API disponible
+  windDirectionMean: number; // direction probable (°) - moyenne circulaire des 31 membres
+  windDirectionUncertainty: [number, number]; // secteur de probabilité 5%-95% en offsets (°)
 }
 
 export interface MarineWeatherData {

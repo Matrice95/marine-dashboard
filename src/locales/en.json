@@ -191,7 +191,26 @@
     "noTidalExtremes": "No tidal extremes detected",
     "tidalSummaryTitle": "Tidal Summary - Daily cycles",
     "latDescription": "LAT (Lowest Astronomical Tide) = Lowest level of astronomical tides",
-    "normalCycleDescription": "Normal cycle: 2 high tides and 2 low tides per day"
+    "normalCycleDescription": "Normal cycle: 2 high tides and 2 low tides per day",
+    "windTitle": "Wind Data - Hourly Curves (6h)",
+    "windSpeedAxisKt": "Wind speed (kt)",
+    "windSpeedAxisMs": "Wind speed (m/s)",
+    "windDirectionTitle": "Wind Direction",
+    "waveDirectionTitle": "Wave Direction",
+    "wavePeriodTitle": "Wave Period (Tz) - 5 days",
+    "waveHeightAxisFt": "Wave height (ft)",
+    "currentSpeedAxisKt": "Current speed (kt)",
+    "currentDirectionTitle": "Current Direction (5 days)",
+    "tooltipDirection": "Direction",
+    "tooltipPeriod": "Period",
+    "tooltipSpeedKt": "Speed in kt",
+    "tooltipValue": "Value",
+    "currentLegendWeak": "Weak (< 0.3 m/s)",
+    "currentLegendModerate": "Moderate (0.3-0.6 m/s)",
+    "currentLegendStrong": "Strong (0.6-1.0 m/s)",
+    "currentLegendVeryStrong": "Very strong (> 1.0 m/s)",
+    "loadingChart": "Loading chart...",
+    "cardinalW": "W"
   },
   "directions": {
     "N": "N",
@@ -307,6 +326,26 @@
         "critical": "Collapse - Imminent cyclone"
       }
     }
+  },
+  "dashboard": {
+    "loadingWeather": "Loading weather data...",
+    "connectionError": "Connection error",
+    "retry": "Retry",
+    "fetchingRealTime": "Fetching real-time data...",
+    "realTimeError": "Error fetching real-time data",
+    "dataUnavailable": "Data unavailable"
+  },
+  "notifications": {
+    "activeAlerts": "{count} active alert(s)",
+    "refreshNotifications": "Refresh notifications",
+    "noImportantAlerts": "No important alerts",
+    "onlyHighAlerts": "Only medium, high and critical alerts are displayed",
+    "critical": "CRITICAL",
+    "high": "HIGH",
+    "medium": "MEDIUM",
+    "value": "Value",
+    "refresh": "Refresh",
+    "close": "Close"
   },
   "footer": {
     "title": "Maritime Weather Dashboard - Data with SODEXAM guidance",

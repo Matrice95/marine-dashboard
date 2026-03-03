@@ -95,7 +95,7 @@ export function useWeatherData(options: UseWeatherDataOptions = {}) {
       console.log('🔄 Transformation des données combinées...');
       
       const combinedData = transformCombinedData(rawData.marine, rawData.weather);
-      const transformedData = transformToLegacyFormat(combinedData);
+      const transformedData = transformToLegacyFormat(combinedData, rawData.ensemble);
 
       // Vérification de la validité des données
       if (!transformedData.wind || transformedData.wind.length === 0) {
@@ -335,7 +335,7 @@ export function useCurrentWeatherData() {
         waves: [{
           timestamp: result.currentData.time,
           significantHeight: result.currentData.waveHeight,
-          maxHeight: result.currentData.waveHeight * 1.8,
+          maxHeight: result.currentData.waveHeight * 1.86, // Approximation Rayleigh: Hmax ≈ 1.86 × Hs
           swellHeight: result.currentData.swellWaveHeight,
           windWaveHeight: result.currentData.windWaveHeight,
           waveDirection: result.currentData.waveDirection,

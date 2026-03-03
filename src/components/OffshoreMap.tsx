@@ -17,6 +17,7 @@ import {
   Map
 } from 'lucide-react';
 import { MarineWeatherData } from '@/types/weather';
+import { WeatherUtils } from '@/utils/weather';
 import { useTranslation } from '@/contexts/TranslationContext';
 
 // Import dynamique de Leaflet pour éviter les erreurs SSR
@@ -55,7 +56,7 @@ interface PlatformPosition {
 type MapLayer = 'osm' | 'satellite';
 
 export const OffshoreMap: React.FC<OffshoreMapProps> = ({ data, className = '' }) => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [isLoaded, setIsLoaded] = useState(false);
   const [customIcon, setCustomIcon] = useState<L.DivIcon | null>(null);
   const [activeLayer, setActiveLayer] = useState<MapLayer>('osm');
@@ -147,7 +148,7 @@ export const OffshoreMap: React.FC<OffshoreMapProps> = ({ data, className = '' }
         <div className="flex items-center justify-center h-96">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-            <p className="text-gray-600">Chargement de la carte...</p>
+            <p className="text-gray-600">{t('map.loadingMap')}</p>
           </div>
         </div>
       </div>
@@ -234,7 +235,7 @@ export const OffshoreMap: React.FC<OffshoreMapProps> = ({ data, className = '' }
                         <div>
                           <div className="text-sm font-medium">{t('map.popup.wind')}</div>
                           <div className="text-xs text-gray-600">
-                            {latestWind.windSpeed10m.toFixed(1)} kt
+                            {WeatherUtils.msToKnots(latestWind.windSpeed10m).toFixed(1)} kt
                           </div>
                           <div className="text-xs text-gray-500">
                             {latestWind.windDirection}°
@@ -317,7 +318,7 @@ export const OffshoreMap: React.FC<OffshoreMapProps> = ({ data, className = '' }
 
                   <div className="mt-4 pt-3 border-t border-gray-200">
                     <div className="text-xs text-gray-500 text-center">
-                      {t('map.popup.lastUpdate')}: {new Date(latestWind.timestamp).toLocaleString('fr-FR')}
+                      {t('map.popup.lastUpdate')}: {new Date(latestWind.timestamp).toLocaleString(language === 'fr' ? 'fr-FR' : 'en-US')}
                     </div>
                   </div>
                 </div>

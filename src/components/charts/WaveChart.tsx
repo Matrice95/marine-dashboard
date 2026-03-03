@@ -53,7 +53,7 @@ export const WaveChart: React.FC<WaveChartProps> = ({ data, className = '' }) =>
     return (
       <div className={`bg-white rounded-lg shadow-lg p-6 ${className}`} data-chart-component="wave-complete">
         <div className="h-[500px] w-full flex items-center justify-center">
-          <div className="text-gray-500">Chargement du graphique...</div>
+          <div className="text-gray-500">{t('chart.loadingChart')}</div>
         </div>
       </div>
     );
@@ -61,10 +61,10 @@ export const WaveChart: React.FC<WaveChartProps> = ({ data, className = '' }) =>
   
   const labels = data.map(item => {
     const date = new Date(item.timestamp);
-    return date.toLocaleTimeString(t('locale') as string, { 
-      hour: '2-digit',
-      hour12: false
-    }).slice(0, 2); // Garder seulement l'heure (00, 06, 12, 18)
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const hour = String(date.getHours()).padStart(2, '0');
+    return `${day}/${month} ${hour}h`;
   });
 
   const chartData = {
@@ -162,8 +162,8 @@ export const WaveChart: React.FC<WaveChartProps> = ({ data, className = '' }) =>
               const dataIndex = context[0].dataIndex;
               const waveData = data[dataIndex];
               return [
-                `Direction: ${Math.round(waveData.waveDirection)}°`,
-                `Période: ${waveData.wavePeriod.toFixed(1)}s`
+                `${t('chart.tooltipDirection')}: ${Math.round(waveData.waveDirection)}°`,
+                `${t('chart.tooltipPeriod')}: ${waveData.wavePeriod.toFixed(1)}s`
               ];
             }
             return [];
@@ -186,16 +186,18 @@ export const WaveChart: React.FC<WaveChartProps> = ({ data, className = '' }) =>
           font: {
             size: 11,
           },
+          maxRotation: 0,
+          autoSkip: false,
           callback: function(value, index) {
-            // Afficher seulement les heures 00, 06, 12, 18 (pas de temps de 6h)
-            const label = labels[index];
-            if (label) {
-              const hour = label.slice(0, 2); // Extraire les 2 premiers caractères (l'heure)
-              if (['00', '06', '12', '18'].includes(hour)) {
-                return label;
-              }
+            if (index >= data.length) return '';
+            const date = new Date(data[index].timestamp);
+            const hour = String(date.getHours()).padStart(2, '0');
+            if (date.getHours() === 0 || index === 0) {
+              const day = String(date.getDate()).padStart(2, '0');
+              const month = String(date.getMonth() + 1).padStart(2, '0');
+              return [`${hour}h`, `${day}/${month}`];
             }
-            return '';
+            return `${hour}h`;
           }
         }
       },
@@ -226,7 +228,7 @@ export const WaveChart: React.FC<WaveChartProps> = ({ data, className = '' }) =>
         position: 'right' as const,
         title: {
           display: true,
-          text: 'Hauteur des vagues (ft)',
+          text: t('chart.waveHeightAxisFt'),
           font: {
             size: 12,
             weight: 'bold',
@@ -252,7 +254,7 @@ export const WaveChart: React.FC<WaveChartProps> = ({ data, className = '' }) =>
     <div className="mt-6 space-y-4" data-direction-container="wave">
       {/* Direction des vagues */}
       <div className="p-4 bg-blue-50 rounded-lg">
-        <h4 className="text-sm font-semibold mb-3 text-center text-gray-800">Direction des Vagues</h4>
+        <h4 className="text-sm font-semibold mb-3 text-center text-gray-800">{t('chart.waveDirectionTitle')}</h4>
         <div className="grid grid-cols-4 md:grid-cols-10 lg:grid-cols-20 gap-2">
           {data.map((item, index) => {
             const date = new Date(item.timestamp);
@@ -287,7 +289,7 @@ export const WaveChart: React.FC<WaveChartProps> = ({ data, className = '' }) =>
 
       {/* Période des vagues (toutes les valeurs sur 5 jours) */}
       <div className="p-4 bg-gray-50 rounded-lg">
-        <h4 className="text-sm font-semibold mb-3 text-center text-gray-800">Période des Vagues (Tz) - 5 jours</h4>
+        <h4 className="text-sm font-semibold mb-3 text-center text-gray-800">{t('chart.wavePeriodTitle')}</h4>
         <div className="grid grid-cols-4 md:grid-cols-10 lg:grid-cols-20 gap-2">
           {data.map((item, index) => {
             const date = new Date(item.timestamp);

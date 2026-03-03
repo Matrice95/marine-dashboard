@@ -1,6 +1,16 @@
 // Utilitaires pour la conversion d'unités et formatage
 
 export class WeatherUtils {
+  // Conversion de km/h vers m/s (unité API Open-Meteo → unité SI)
+  static kmhToMs(kmh: number): number {
+    return kmh / 3.6;
+  }
+
+  // Conversion de m/s vers km/h
+  static msToKmh(ms: number): number {
+    return ms * 3.6;
+  }
+
   // Conversion de nœuds vers m/s
   static knotsToMs(knots: number): number {
     return knots * 0.514444;

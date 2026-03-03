@@ -16,6 +16,7 @@ import {
 import annotationPlugin from 'chartjs-plugin-annotation';
 import { Line } from 'react-chartjs-2';
 import { EnsembleForecast } from '@/types/weather';
+import { WeatherUtils } from '@/utils/weather';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { generateDayAlternatingAnnotations } from '@/utils/chartAnnotations';
 
@@ -59,10 +60,10 @@ export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, c
   
   const labels = data.map(item => {
     const date = new Date(item.timestamp);
-    return date.toLocaleTimeString(t('locale') as string, { 
-      hour: '2-digit',
-      hour12: false
-    }).slice(0, 2); // Garder seulement l'heure (00, 06, 12, 18)
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const hour = String(date.getHours()).padStart(2, '0');
+    return `${day}/${month} ${hour}h`;
   });
 
   const chartData = {
@@ -71,7 +72,7 @@ export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, c
       // Bande d'incertitude 5%-95% (zone grisée foncée)
       {
         label: t('chart.uncertainty5_95'),
-        data: data.map(item => item.uncertainty5_95[1]), // limite haute
+        data: data.map(item => WeatherUtils.msToKnots(item.uncertainty5_95[1])), // limite haute
         borderColor: 'rgba(107, 114, 128, 0.3)',
         backgroundColor: 'rgba(107, 114, 128, 0.2)',
         borderWidth: 1,
@@ -81,7 +82,7 @@ export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, c
       },
       {
         label: '',
-        data: data.map(item => item.uncertainty5_95[0]), // limite basse
+        data: data.map(item => WeatherUtils.msToKnots(item.uncertainty5_95[0])), // limite basse
         borderColor: 'rgba(107, 114, 128, 0.3)',
         backgroundColor: 'rgba(107, 114, 128, 0.2)',
         borderWidth: 1,
@@ -93,7 +94,7 @@ export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, c
       // Bande d'incertitude 25%-75% (zone grisée claire)
       {
         label: t('chart.uncertainty25_75'),
-        data: data.map(item => item.uncertainty25_75[1]), // limite haute
+        data: data.map(item => WeatherUtils.msToKnots(item.uncertainty25_75[1])), // limite haute
         borderColor: 'rgba(156, 163, 175, 0.5)',
         backgroundColor: 'rgba(156, 163, 175, 0.3)',
         borderWidth: 1,
@@ -103,7 +104,7 @@ export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, c
       },
       {
         label: '',
-        data: data.map(item => item.uncertainty25_75[0]), // limite basse
+        data: data.map(item => WeatherUtils.msToKnots(item.uncertainty25_75[0])), // limite basse
         borderColor: 'rgba(156, 163, 175, 0.5)',
         backgroundColor: 'rgba(156, 163, 175, 0.3)',
         borderWidth: 1,
@@ -115,7 +116,7 @@ export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, c
       // Moyenne d'ensemble (ligne noire)
       {
         label: t('chart.ensembleMean'),
-        data: data.map(item => item.windSpeed50mMean),
+        data: data.map(item => WeatherUtils.msToKnots(item.windSpeed50mMean)),
         borderColor: '#000000',
         backgroundColor: '#000000',
         borderWidth: 3,
@@ -166,9 +167,9 @@ export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, c
             const datasetLabel = context.dataset.label || '';
             const value = context.parsed.y;
             
-            if (datasetLabel === 'Moyenne d\'ensemble (50m)') {
+            if (datasetLabel === t('chart.ensembleMean')) {
               return `${datasetLabel}: ${value.toFixed(1)} kt`;
-            } else if (datasetLabel.includes('Incertitude')) {
+            } else if (datasetLabel.includes(t('chart.uncertainty5_95')) || datasetLabel.includes(t('chart.uncertainty25_75'))) {
               return `${datasetLabel}: ${value.toFixed(1)} kt`;
             }
             return '';
@@ -191,16 +192,18 @@ export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, c
           font: {
             size: 11,
           },
+          maxRotation: 0,
+          autoSkip: false,
           callback: function(value, index) {
-            // Afficher seulement les heures 00, 06, 12, 18 (pas de temps de 6h)
-            const label = labels[index];
-            if (label) {
-              const hour = label.slice(0, 2); // Extraire les 2 premiers caractères (l'heure)
-              if (['00', '06', '12', '18'].includes(hour)) {
-                return label;
-              }
+            if (index >= data.length) return '';
+            const date = new Date(data[index].timestamp);
+            const hour = String(date.getHours()).padStart(2, '0');
+            if (date.getHours() === 0 || index === 0) {
+              const day = String(date.getDate()).padStart(2, '0');
+              const month = String(date.getMonth() + 1).padStart(2, '0');
+              return [`${hour}h`, `${day}/${month}`];
             }
-            return '';
+            return `${hour}h`;
           }
         }
       },
@@ -304,7 +307,7 @@ export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, c
                   <text x={center} y={18} textAnchor="middle" className="text-sm fill-black font-bold">N</text>
                   <text x={size - 12} y={center + 5} textAnchor="middle" className="text-sm fill-black font-bold">E</text>
                   <text x={center} y={size - 8} textAnchor="middle" className="text-sm fill-black font-bold">S</text>
-                  <text x={18} y={center + 5} textAnchor="middle" className="text-sm fill-black font-bold">O</text>
+                  <text x={18} y={center + 5} textAnchor="middle" className="text-sm fill-black font-bold">{t('chart.cardinalW')}</text>
                   
                   {/* Ligne de direction principale */}
                   <line
@@ -360,7 +363,7 @@ export const EnsembleForecastChart: React.FC<EnsembleForecastProps> = ({ data, c
                     {Math.round(meanDirection)}°
                   </div>
                   <div className="text-sm font-bold text-blue-700">
-                    {item.windSpeed50mMean.toFixed(1)} kt
+                    {WeatherUtils.msToKnots(item.windSpeed50mMean).toFixed(1)} kt
                   </div>
                   <div className="text-xs font-semibold text-gray-700">
                     ±{Math.round((maxOffset - minOffset) / 2)}°

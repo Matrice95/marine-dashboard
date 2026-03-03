@@ -148,14 +148,14 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
                         <h3 className="text-lg font-semibold text-gray-800">{t('navigation.notifications')}</h3>
                         {realNotificationCount > 0 && (
                           <p className="text-sm text-gray-600 mt-1">
-                            {realNotificationCount} alerte{realNotificationCount > 1 ? 's' : ''} active{realNotificationCount > 1 ? 's' : ''}
+                            {realNotificationCount} {t('notifications.activeAlerts').replace('{count}', '')}
                           </p>
                         )}
                       </div>
                       <button
                         onClick={onRefresh}
                         className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
-                        title="Actualiser les notifications"
+                        title={t('notifications.refreshNotifications')}
                       >
                         <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
                       </button>
@@ -167,8 +167,8 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
                         <div className="text-gray-400 mb-2">
                           <CheckCircle className="w-12 h-12 mx-auto opacity-50" />
                         </div>
-                        <p className="text-gray-500 text-sm">Aucune alerte importante</p>
-                        <p className="text-gray-400 text-xs mt-1">Seules les alertes moyennes, élevées et critiques sont affichées</p>
+                        <p className="text-gray-500 text-sm">{t('notifications.noImportantAlerts')}</p>
+                        <p className="text-gray-400 text-xs mt-1">{t('notifications.onlyHighAlerts')}</p>
                       </div>
                     ) : (
                       <div className="p-2">
@@ -180,10 +180,10 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
                               <div className="flex-1">
                                 <div className="flex items-center gap-2">
                                   <span className="font-semibold text-red-800">{alert.parameter}</span>
-                                  <span className="text-xs bg-red-100 text-red-700 px-2 py-1 rounded">CRITIQUE</span>
+                                  <span className="text-xs bg-red-100 text-red-700 px-2 py-1 rounded">{t('notifications.critical')}</span>
                                 </div>
                                 <p className="text-sm text-red-700 mt-1">
-                                  Valeur: {alert.value.toFixed(1)} {alert.unit}
+                                  {t('notifications.value')}: {alert.value.toFixed(1)} {alert.unit}
                                 </p>
                                 <p className="text-xs text-red-600 mt-2">{alert.recommendation}</p>
                               </div>
@@ -199,10 +199,10 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
                               <div className="flex-1">
                                 <div className="flex items-center gap-2">
                                   <span className="font-semibold text-orange-800">{alert.parameter}</span>
-                                  <span className="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded">ÉLEVÉ</span>
+                                  <span className="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded">{t('notifications.high')}</span>
                                 </div>
                                 <p className="text-sm text-orange-700 mt-1">
-                                  Valeur: {alert.value.toFixed(1)} {alert.unit}
+                                  {t('notifications.value')}: {alert.value.toFixed(1)} {alert.unit}
                                 </p>
                                 <p className="text-xs text-orange-600 mt-2">{alert.recommendation}</p>
                               </div>
@@ -218,10 +218,10 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
                               <div className="flex-1">
                                 <div className="flex items-center gap-2">
                                   <span className="font-semibold text-yellow-800">{alert.parameter}</span>
-                                  <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded">MOYEN</span>
+                                  <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded">{t('notifications.medium')}</span>
                                 </div>
                                 <p className="text-sm text-yellow-700 mt-1">
-                                  Valeur: {alert.value.toFixed(1)} {alert.unit}
+                                  {t('notifications.value')}: {alert.value.toFixed(1)} {alert.unit}
                                 </p>
                                 <p className="text-xs text-yellow-600 mt-2">{alert.recommendation}</p>
                               </div>
@@ -237,13 +237,13 @@ export const GlobalHeader: React.FC<GlobalHeaderProps> = ({
                       className="text-blue-600 hover:text-blue-800 text-sm font-medium flex items-center gap-1"
                     >
                       <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-                      Actualiser
+                      {t('notifications.refresh')}
                     </button>
                     <button 
                       onClick={() => setShowNotifications(false)}
                       className="text-gray-600 hover:text-gray-800 text-sm font-medium"
                     >
-                      Fermer
+                      {t('notifications.close')}
                     </button>
                   </div>
                 </div>

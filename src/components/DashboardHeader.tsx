@@ -24,7 +24,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   lastUpdate,
   onDownloadPDF
 }) => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   
   // État pour gérer la date côté client
   const [clientTime, setClientTime] = useState<Date | null>(null);
@@ -35,12 +35,12 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   
   const formatCoordinates = (lat: number, lng: number) => {
     const latDir = lat >= 0 ? 'N' : 'S';
-    const lngDir = lng >= 0 ? 'E' : 'O';
+    const lngDir = lng >= 0 ? 'E' : (language === 'fr' ? 'O' : 'W');
     return `${Math.abs(lat).toFixed(4)}°${latDir}, ${Math.abs(lng).toFixed(4)}°${lngDir}`;
   };
 
   const formatLastUpdate = (date: Date) => {
-    return date.toLocaleString('fr-FR', {
+    return date.toLocaleString(language === 'fr' ? 'fr-FR' : 'en-US', {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -62,11 +62,11 @@ ${t('footer.title')}
 ${t('header.dashboard.lastUpdate')}: ${formatLastUpdate(currentDate)}
 Position: ${formatCoordinates(platformCoordinates.lat, platformCoordinates.lng)}
 
-[Ce serait un rapport PDF complet avec toutes les données météorologiques]
+[${language === 'fr' ? 'Ce serait un rapport PDF complet avec toutes les données météorologiques' : 'This would be a complete PDF report with all weather data'}]
       `;
       const file = new Blob([reportContent], { type: 'text/plain' });
       element.href = URL.createObjectURL(file);
-      element.download = `rapport-meteo-${platformName.replace(/\s+/g, '-').toLowerCase()}-${currentDate.toISOString().split('T')[0]}.txt`;
+      element.download = `${language === 'fr' ? 'rapport-meteo' : 'weather-report'}-${platformName.replace(/\s+/g, '-').toLowerCase()}-${currentDate.toISOString().split('T')[0]}.txt`;
       document.body.appendChild(element);
       element.click();
       document.body.removeChild(element);

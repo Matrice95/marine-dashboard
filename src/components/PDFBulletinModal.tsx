@@ -1,28 +1,49 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { X, Download, FileText, Wind, Waves, Navigation, TrendingUp, BarChart3 } from 'lucide-react';
+import { X, Download, FileText, Wind, Waves, Navigation, TrendingUp, BarChart3, Activity, Thermometer } from 'lucide-react';
 import { MarineWeatherData } from '@/types/weather';
+import { WeatherUtils } from '@/utils/weather';
+import { useCurrentWeatherData } from '@/hooks/useWeatherData';
+import { useTranslation } from '@/contexts/TranslationContext';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import html2canvas from 'html2canvas';
 
 interface PDFBulletinModalProps {
   isOpen: boolean;
   onClose: () => void;
   weatherData: MarineWeatherData;
-  platformName: string;
-  platformCoordinates: { lat: number; lng: number };
+  platformName?: string;
+  platformCoordinates?: { lat: number; lng: number };
 }
+
+// Couleurs du bulletin
+const COLORS = {
+  primary: [30, 64, 175] as [number, number, number],
+  headerBg: [15, 23, 42] as [number, number, number],
+  sectionWind: [37, 99, 235] as [number, number, number],
+  sectionWave: [8, 145, 178] as [number, number, number],
+  sectionCurrent: [124, 58, 237] as [number, number, number],
+  sectionWater: [5, 150, 105] as [number, number, number],
+  sectionEnsemble: [220, 38, 38] as [number, number, number],
+  green: [22, 163, 74] as [number, number, number],
+  orange: [234, 88, 12] as [number, number, number],
+  red: [220, 38, 38] as [number, number, number],
+  gray: [107, 114, 128] as [number, number, number],
+  lightGray: [243, 244, 246] as [number, number, number],
+  white: [255, 255, 255] as [number, number, number],
+  black: [0, 0, 0] as [number, number, number],
+};
 
 export const PDFBulletinModal: React.FC<PDFBulletinModalProps> = ({
   isOpen,
   onClose,
   weatherData,
-  platformName,
-  platformCoordinates
+  platformName = 'CNR International (Côte d\'Ivoire SARL)',
+  platformCoordinates = { lat: 5.0333, lng: -4.4500 }
 }) => {
   const [selectedSections, setSelectedSections] = useState({
+    realTime: true,
     wind: true,
     waves: true,
     currents: true,
@@ -34,895 +55,1001 @@ export const PDFBulletinModal: React.FC<PDFBulletinModalProps> = ({
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [currentDate, setCurrentDate] = useState<Date | null>(null);
 
-  // Initialiser la date côté client pour éviter les erreurs d'hydratation
+  const { currentData: realTimeData } = useCurrentWeatherData();
+  const { language } = useTranslation();
+
   useEffect(() => {
     setCurrentDate(new Date());
   }, []);
 
   if (!isOpen) return null;
-
-  // Éviter le rendu avant que la date soit initialisée côté client
   if (!currentDate) return null;
+
+  const locale = language === 'fr' ? 'fr-FR' : 'en-US';
+
+  // ========== LABELS BILINGUES ==========
+  const L = language === 'fr' ? {
+    // PDF Header
+    bulletinTitle: 'BULLETIN MÉTÉOROLOGIQUE MARITIME',
+    subtitle: 'Prévisions opérationnelles offshore — 5 jours',
+    position: 'Position',
+    issued: 'Émission',
+    validityPeriod: 'PÉRIODE DE VALIDITÉ',
+    validityFrom: 'Du',
+    validityTo: 'au',
+    forecastPoints: 'points de prévision (pas de 6h)',
+    // Footer
+    footerTitle: 'BULLETIN MÉTÉO MARITIME',
+    footerGenerated: 'Généré le',
+    // Section titles
+    realTimeTitle: 'CONDITIONS MÉTÉOROLOGIQUES EN TEMPS RÉEL',
+    latestData: 'Données les plus récentes',
+    windTitle: 'DONNÉES DE VENT — Prévision 5 jours',
+    wavesTitle: 'DONNÉES DE VAGUES — Prévision 5 jours',
+    currentsTitle: 'COURANTS ET MARÉE — Prévision 5 jours',
+    waterLevelTitle: 'NIVEAU D\'EAU — Prévision 5 jours',
+    ensembleTitle: 'PRÉVISIONS D\'ENSEMBLE GFS (31 membres) — 5 jours',
+    // Real-time table
+    parameter: 'Paramètre',
+    currentValue: 'Valeur actuelle',
+    windMean10m: 'Vent moyen 10m',
+    gusts10m: 'Rafales 10m',
+    windMean50m: 'Vent moyen 50m',
+    gusts50m: 'Rafales 50m',
+    windDir: 'Direction vent',
+    sigHeight: 'Hauteur significative (Hs)',
+    maxHeight: 'Hauteur maximale (Hmax)',
+    period: 'Période (Tz)',
+    waveDir: 'Direction vagues',
+    totalCurrent: 'Courant total',
+    currentDir: 'Direction courant',
+    waterLevelMSL: 'Niveau d\'eau (MSL)',
+    heightLAT: 'Hauteur LAT',
+    airSeaTemp: 'Température air / mer',
+    relHumidity: 'Humidité relative',
+    atmPressure: 'Pression atmosphérique',
+    visibility: 'Visibilité',
+    lightningRisk: 'Risque de foudre',
+    fogRisk: 'Risque de brouillard',
+    riskHigh: 'ÉLEVÉ',
+    riskMedium: 'MODÉRÉ',
+    riskLow: 'FAIBLE',
+    // Wind direction compact
+    windDirLabel: 'Direction du vent (5 jours)',
+    // Table headers
+    date: 'Date',
+    time: 'Heure',
+    dir: 'Dir',
+    // Wind table
+    windV10: 'V.10m (kt)',
+    windG10: 'Raf.10m (kt)',
+    windV50: 'V.50m (kt)',
+    windG50: 'Raf.50m (kt)',
+    // Wave direction compact
+    waveDirLabel: 'Direction et période des vagues (5 jours)',
+    // Wave table
+    hs: 'Hs (m)',
+    hmax: 'Hmax (m)',
+    swell: 'Houle (m)',
+    windSea: 'Mer vent (m)',
+    tz: 'Tz (s)',
+    swellPeriod: 'T houle (s)',
+    // Current direction compact
+    curDirLabel: 'Direction et vitesse des courants (5 jours)',
+    // Current table
+    totalSpeedMs: 'Vit. totale (m/s)',
+    totalSpeedKt: 'Vit. totale (kt)',
+    tidal: 'Marée (m/s)',
+    residual: 'Résiduel (m/s)',
+    // Water level table
+    heightLATCol: 'Hauteur LAT (m)',
+    levelMSL: 'Niveau MSL (m)',
+    // Ensemble
+    ensDirLabel: 'Direction et vitesse moyennes d\'ensemble (50m)',
+    mean: 'Moy (kt)',
+    // Modal UI
+    modalTitle: 'Bulletin Météorologique Maritime',
+    forecast: 'Prévision',
+    forecastValue: '5 jours (J à J+4)',
+    resolution: 'Résolution',
+    resolutionValue: '6 heures',
+    includeCharts: 'Inclure les graphiques dans le PDF',
+    sections: 'Sections du bulletin',
+    realTimeLabel: 'Conditions temps réel',
+    realTimeDesc: '18 paramètres météo actuels',
+    windLabel: 'Données de vent',
+    wavesLabel: 'Données de vagues',
+    currentsLabel: 'Courants & Marée',
+    waterLevelLabel: 'Niveau d\'eau',
+    ensembleLabel: 'Prévisions d\'ensemble',
+    members: 'membres',
+    points: 'points',
+    pts: 'pts',
+    previewTitle: 'Aperçu conditions actuelles',
+    wind10mLabel: 'Vent 10m',
+    wavesHsLabel: 'Vagues Hs',
+    currentLabel: 'Courant',
+    airSeaLabel: 'Air / Mer',
+    sectionsSelected: 'sections sélectionnées',
+    cancel: 'Annuler',
+    generate: 'Générer le bulletin PDF',
+    generating: 'Génération en cours...',
+    errorGeneration: 'Erreur lors de la génération du PDF. Veuillez réessayer.',
+    fileName: 'bulletin-meteo-maritime',
+  } : {
+    // PDF Header
+    bulletinTitle: 'MARITIME WEATHER BULLETIN',
+    subtitle: 'Operational offshore forecast — 5 days',
+    position: 'Position',
+    issued: 'Issued',
+    validityPeriod: 'VALIDITY PERIOD',
+    validityFrom: 'From',
+    validityTo: 'to',
+    forecastPoints: 'forecast points (6h step)',
+    // Footer
+    footerTitle: 'MARITIME WEATHER BULLETIN',
+    footerGenerated: 'Generated on',
+    // Section titles
+    realTimeTitle: 'REAL-TIME WEATHER CONDITIONS',
+    latestData: 'Latest data',
+    windTitle: 'WIND DATA — 5-Day Forecast',
+    wavesTitle: 'WAVE DATA — 5-Day Forecast',
+    currentsTitle: 'CURRENTS & TIDE — 5-Day Forecast',
+    waterLevelTitle: 'WATER LEVEL — 5-Day Forecast',
+    ensembleTitle: 'GFS ENSEMBLE FORECAST (31 members) — 5 days',
+    // Real-time table
+    parameter: 'Parameter',
+    currentValue: 'Current Value',
+    windMean10m: 'Mean wind 10m',
+    gusts10m: 'Gusts 10m',
+    windMean50m: 'Mean wind 50m',
+    gusts50m: 'Gusts 50m',
+    windDir: 'Wind direction',
+    sigHeight: 'Significant height (Hs)',
+    maxHeight: 'Maximum height (Hmax)',
+    period: 'Period (Tz)',
+    waveDir: 'Wave direction',
+    totalCurrent: 'Total current',
+    currentDir: 'Current direction',
+    waterLevelMSL: 'Water level (MSL)',
+    heightLAT: 'LAT height',
+    airSeaTemp: 'Air / sea temperature',
+    relHumidity: 'Relative humidity',
+    atmPressure: 'Atmospheric pressure',
+    visibility: 'Visibility',
+    lightningRisk: 'Lightning risk',
+    fogRisk: 'Fog risk',
+    riskHigh: 'HIGH',
+    riskMedium: 'MODERATE',
+    riskLow: 'LOW',
+    // Wind direction compact
+    windDirLabel: 'Wind direction (5 days)',
+    // Table headers
+    date: 'Date',
+    time: 'Time',
+    dir: 'Dir',
+    // Wind table
+    windV10: 'W.10m (kt)',
+    windG10: 'G.10m (kt)',
+    windV50: 'W.50m (kt)',
+    windG50: 'G.50m (kt)',
+    // Wave direction compact
+    waveDirLabel: 'Wave direction and period (5 days)',
+    // Wave table
+    hs: 'Hs (m)',
+    hmax: 'Hmax (m)',
+    swell: 'Swell (m)',
+    windSea: 'Wind sea (m)',
+    tz: 'Tz (s)',
+    swellPeriod: 'Swell T (s)',
+    // Current direction compact
+    curDirLabel: 'Current direction and speed (5 days)',
+    // Current table
+    totalSpeedMs: 'Total spd (m/s)',
+    totalSpeedKt: 'Total spd (kt)',
+    tidal: 'Tidal (m/s)',
+    residual: 'Residual (m/s)',
+    // Water level table
+    heightLATCol: 'LAT Height (m)',
+    levelMSL: 'MSL Level (m)',
+    // Ensemble
+    ensDirLabel: 'Ensemble mean direction and speed (50m)',
+    mean: 'Mean (kt)',
+    // Modal UI
+    modalTitle: 'Maritime Weather Bulletin',
+    forecast: 'Forecast',
+    forecastValue: '5 days (D to D+4)',
+    resolution: 'Resolution',
+    resolutionValue: '6 hours',
+    includeCharts: 'Include charts in PDF',
+    sections: 'Bulletin sections',
+    realTimeLabel: 'Real-time conditions',
+    realTimeDesc: '18 current weather parameters',
+    windLabel: 'Wind data',
+    wavesLabel: 'Wave data',
+    currentsLabel: 'Currents & Tide',
+    waterLevelLabel: 'Water level',
+    ensembleLabel: 'Ensemble forecast',
+    members: 'members',
+    points: 'points',
+    pts: 'pts',
+    previewTitle: 'Current conditions preview',
+    wind10mLabel: 'Wind 10m',
+    wavesHsLabel: 'Waves Hs',
+    currentLabel: 'Current',
+    airSeaLabel: 'Air / Sea',
+    sectionsSelected: 'sections selected',
+    cancel: 'Cancel',
+    generate: 'Generate PDF bulletin',
+    generating: 'Generating...',
+    errorGeneration: 'Error generating PDF. Please try again.',
+    fileName: 'maritime-weather-bulletin',
+  };
 
   const formatCoordinates = (lat: number, lng: number) => {
     const latDir = lat >= 0 ? 'N' : 'S';
-    const lngDir = lng >= 0 ? 'E' : 'O';
+    const lngDir = lng >= 0 ? 'E' : (language === 'fr' ? 'O' : 'W');
     return `${Math.abs(lat).toFixed(4)}°${latDir}, ${Math.abs(lng).toFixed(4)}°${lngDir}`;
   };
 
   const formatDate = (date: Date) => {
-    return date.toLocaleString('fr-FR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
+    return date.toLocaleString(locale, {
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit'
     });
   };
 
   const formatDateTime = (timestamp: string) => {
     const date = new Date(timestamp);
     return {
-      date: date.toLocaleDateString('fr-FR', { 
-        day: '2-digit', 
-        month: '2-digit', 
-        year: 'numeric' 
-      }),
-      time: date.toLocaleTimeString('fr-FR', { 
-        hour: '2-digit', 
-        minute: '2-digit' 
-      })
+      date: date.toLocaleDateString(locale, { day: '2-digit', month: '2-digit' }),
+      time: date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
+      dayName: date.toLocaleDateString(locale, { weekday: 'short' }),
+      full: date.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
     };
   };
 
   const toggleSection = (section: keyof typeof selectedSections) => {
-    setSelectedSections(prev => ({
-      ...prev,
-      [section]: !prev[section]
-    }));
+    setSelectedSections(prev => ({ ...prev, [section]: !prev[section] }));
   };
 
+  // ========== CAPTURE GRAPHIQUES ==========
   const captureChart = async (chartType: string): Promise<string | null> => {
-    // Mapping des types de graphiques vers les composants complets
-    const chartComponentMap: { [key: string]: string } = {
-      'wind': 'wind-complete',
-      'wave': 'wave-complete', 
-      'current': 'current-complete',
-      'water-level': 'waterlevel-complete',
+    const componentMap: Record<string, string> = {
+      'wind': 'wind-complete', 'wave': 'wave-complete',
+      'current': 'current-complete', 'water-level': 'waterlevel-complete',
       'ensemble': 'ensemble-complete'
     };
-
-    const componentType = chartComponentMap[chartType];
-    if (!componentType) {
-      console.warn(`Type de graphique non supporté: ${chartType}`);
-      return null;
-    }
+    const componentType = componentMap[chartType];
+    if (!componentType) return null;
 
     try {
-      console.log(`🎯 Début capture graphique Chart.js: ${chartType}`);
-      
-      // Chercher le composant complet avec l'attribut data-chart-component
       const chartComponent = document.querySelector(`[data-chart-component="${componentType}"]`) as HTMLElement;
-      
-      if (!chartComponent) {
-        console.warn(`❌ Composant de graphique non trouvé pour: ${componentType}`);
-        return null;
-      }
+      if (!chartComponent) return null;
 
-      // Capture robuste: uniquement le canvas Chart.js
       const chartCanvas = chartComponent.querySelector('canvas') as HTMLCanvasElement;
-      
-      if (!chartCanvas) {
-        console.warn(`❌ Canvas Chart.js non trouvé pour: ${componentType}`);
-        return null;
-      }
+      if (!chartCanvas) return null;
 
-      console.log(`✅ Canvas Chart.js trouvé pour: ${chartType}`);
-      
-      // Créer une copie haute résolution du canvas
+      const scale = 2;
       const tempCanvas = document.createElement('canvas');
       const tempCtx = tempCanvas.getContext('2d');
-      
       if (!tempCtx) return null;
-      
-      const scale = 2;
+
       tempCanvas.width = chartCanvas.width * scale;
       tempCanvas.height = chartCanvas.height * scale;
-      
-      // Fond blanc
       tempCtx.fillStyle = 'white';
       tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
-      
-      // Dessiner le graphique avec mise à l'échelle
       tempCtx.scale(scale, scale);
       tempCtx.drawImage(chartCanvas, 0, 0);
-      
-      console.log(`✅ Capture canvas Chart.js réussie pour: ${chartType}`);
+
       return tempCanvas.toDataURL('image/png', 0.95);
-      
-    } catch (error) {
-      console.error(`💥 Erreur lors de la capture du graphique ${chartType}:`, error);
+    } catch {
       return null;
     }
   };
 
-  const captureDirections = async (chartType: string): Promise<string | null> => {
-    const componentType = chartType === 'water-level' ? 'waterlevel-complete' : 
-                         chartType === 'wave' ? 'wave-complete' : 
-                         chartType === 'current' ? 'current-complete' :
-                         chartType === 'ensemble' ? 'ensemble-complete' : 'wind-complete';
-
-    try {
-      console.log(`🧭 Début capture directions: ${chartType}`);
-      
-      // Pour water-level, pas de directions à capturer
-      if (chartType === 'water-level') {
-        console.log(`ℹ️ Pas de directions pour: ${chartType}`);
-        return null;
-      }
-      
-      // Chercher le composant principal
-      const chartComponent = document.querySelector(`[data-chart-component="${componentType}"]`) as HTMLElement;
-      
-      if (!chartComponent) {
-        console.warn(`❌ Composant principal non trouvé pour: ${componentType}`);
-        // Debug: lister tous les composants data-chart-component disponibles
-        const allChartComponents = document.querySelectorAll('[data-chart-component]');
-        console.log(`🔍 Debug - Composants data-chart-component disponibles (${allChartComponents.length}):`);
-        Array.from(allChartComponents).forEach((el, i) => {
-          const element = el as HTMLElement;
-          console.log(`  ${i}: data-chart-component="${element.getAttribute('data-chart-component')}"`);
-        });
-        return null;
-      }
-
-      console.log(`✅ Composant principal trouvé: ${componentType}`);
-      console.log(`📐 Taille composant: ${chartComponent.offsetWidth}x${chartComponent.offsetHeight}`);
-
-      // Nouvelle stratégie simplifiée : utiliser les attributs data-direction-container
-      const directionsMapping: { [key: string]: string } = {
-        'wind': 'wind',
-        'wave': 'wave', 
-        'current': 'current',
-        'ensemble': 'ensemble'
-      };
-
-      const directionType = directionsMapping[chartType];
-      if (!directionType) {
-        console.warn(`❌ Type de direction non supporté: ${chartType}`);
-        return null;
-      }
-
-      console.log(`🎯 Recherche élément avec data-direction-container="${directionType}"`);
-
-      // Chercher l'élément avec l'attribut data-direction-container spécifique
-      const directionsElement = chartComponent.querySelector(`[data-direction-container="${directionType}"]`) as HTMLElement;
-      
-      if (!directionsElement) {
-        console.warn(`❌ Élément de direction non trouvé pour: ${chartType} (data-direction-container="${directionType}")`);
-        
-        // Debug: lister tous les éléments data-direction-container disponibles dans le composant
-        const allDirectionElements = chartComponent.querySelectorAll('[data-direction-container]');
-        console.log(`🔍 Debug - Éléments data-direction-container dans ${componentType} (${allDirectionElements.length}):`);
-        Array.from(allDirectionElements).forEach((el, i) => {
-          const element = el as HTMLElement;
-          console.log(`  ${i}: data-direction-container="${element.getAttribute('data-direction-container')}" (${element.offsetWidth}x${element.offsetHeight})`);
-        });
-        
-        // Debug: lister tous les éléments mt-6 comme fallback
-        const allMt6Elements = chartComponent.querySelectorAll('.mt-6');
-        console.log(`🔍 Debug - Éléments mt-6 dans ${componentType} (${allMt6Elements.length}):`);
-        Array.from(allMt6Elements).forEach((el, i) => {
-          const element = el as HTMLElement;
-          console.log(`  ${i}: classes="${element.className}", taille=${element.offsetWidth}x${element.offsetHeight}`);
-        });
-        
-        return null;
-      }
-
-      console.log(`✅ Élément de direction trouvé pour: ${chartType}`);
-      console.log(`📐 Taille élément direction: ${directionsElement.offsetWidth}x${directionsElement.offsetHeight}`);
-      console.log(`🎨 Classes CSS: ${directionsElement.className}`);
-
-      // Vérifier que l'élément est visible
-      if (directionsElement.offsetWidth === 0 || directionsElement.offsetHeight === 0) {
-        console.warn(`⚠️ Élément de direction a une taille nulle: ${directionsElement.offsetWidth}x${directionsElement.offsetHeight}`);
-        return null;
-      }
-
-      // Utiliser html2canvas pour capturer les directions
-      console.log(`📷 Début capture html2canvas...`);
-      
-      // Première tentative avec options optimisées pour Tailwind CSS v4
-      try {
-        const canvas = await html2canvas(directionsElement, {
-          backgroundColor: '#ffffff',
-          scale: 1.5,
-          useCORS: true,
-          allowTaint: false,
-          logging: false,
-          width: directionsElement.offsetWidth,
-          height: directionsElement.offsetHeight,
-          foreignObjectRendering: false,
-          imageTimeout: 10000,
-          ignoreElements: (element) => {
-            // Ignorer les éléments qui pourraient causer des problèmes
-            const htmlEl = element as HTMLElement;
-            return !!(htmlEl.style && htmlEl.style.color && htmlEl.style.color.includes('lab('));
-          },
-          onclone: (clonedDoc) => {
-            // Nettoyer les couleurs lab dans le document cloné
-            const elements = clonedDoc.querySelectorAll('*');
-            elements.forEach((el: Element) => {
-              const htmlEl = el as HTMLElement;
-              if (htmlEl.style) {
-                // Remplacer les couleurs lab par des équivalents RGB
-                if (htmlEl.style.color && htmlEl.style.color.includes('lab(')) {
-                  htmlEl.style.color = '#000000'; // Fallback noir
-                }
-                if (htmlEl.style.backgroundColor && htmlEl.style.backgroundColor.includes('lab(')) {
-                  htmlEl.style.backgroundColor = '#ffffff'; // Fallback blanc
-                }
-                if (htmlEl.style.borderColor && htmlEl.style.borderColor.includes('lab(')) {
-                  htmlEl.style.borderColor = '#cccccc'; // Fallback gris
-                }
-              }
-            });
-            return clonedDoc;
-          }
-        });
-        
-        console.log(`✅ Capture directions réussie pour: ${chartType}, canvas: ${canvas.width}x${canvas.height}`);
-        const imageData = canvas.toDataURL('image/png', 0.9);
-        console.log(`📄 Taille données image: ${imageData.length} caractères`);
-        
-        return imageData;
-        
-      } catch (primaryError) {
-        console.warn(`⚠️ Première tentative échouée, essai avec options simplifiées:`, primaryError);
-        
-        // Deuxième tentative avec options simplifiées
-        try {
-          const canvas = await html2canvas(directionsElement, {
-            backgroundColor: '#ffffff',
-            scale: 1,
-            useCORS: true,
-            allowTaint: true,
-            logging: false,
-            foreignObjectRendering: true,
-            imageTimeout: 15000
-          });
-          
-          console.log(`✅ Capture directions réussie (fallback) pour: ${chartType}, canvas: ${canvas.width}x${canvas.height}`);
-          const imageData = canvas.toDataURL('image/png', 0.8);
-          console.log(`📄 Taille données image: ${imageData.length} caractères`);
-          
-          return imageData;
-          
-        } catch (fallbackError) {
-          console.error(`💥 Toutes les tentatives de capture ont échoué pour ${chartType}:`, fallbackError);
-          return null;
-        }
-      }
-      
-    } catch (error) {
-      console.error(`💥 Erreur capture directions pour ${chartType}:`, error);
-      return null;
-    }
+  // ========== HELPERS PDF ==========
+  const addPageFooter = (pdf: jsPDF, pageNum: number, totalPages: number) => {
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    pdf.setDrawColor(...COLORS.gray);
+    pdf.setLineWidth(0.3);
+    pdf.line(15, pageHeight - 18, pageWidth - 15, pageHeight - 18);
+    pdf.setFontSize(7);
+    pdf.setTextColor(...COLORS.gray);
+    // Ligne 1: titre du bulletin
+    pdf.text(`${L.footerTitle} — ${platformName}`, 15, pageHeight - 14);
+    pdf.text(`Page ${pageNum}/${totalPages}`, pageWidth - 15, pageHeight - 14, { align: 'right' });
+    // Ligne 2: date de génération
+    pdf.text(`${L.footerGenerated} ${formatDate(currentDate!)} UTC`, 15, pageHeight - 9);
   };
 
-  const addStyledTable = (
-    pdf: jsPDF, 
-    startY: number, 
-    headers: string[], 
-    data: string[][], 
-    themeColor: string,
-    title?: string
-  ): number => {
-    // Ajouter le titre du tableau si fourni
-    if (title) {
-      pdf.setFontSize(12);
-      pdf.setFont('helvetica', 'bold');
-      pdf.text(title, 20, startY);
-      startY += 8;
+  const checkNewPage = (pdf: jsPDF, y: number, needed: number = 60): number => {
+    if (y + needed > pdf.internal.pageSize.getHeight() - 20) {
+      pdf.addPage();
+      return 20;
     }
-
-    autoTable(pdf, {
-      startY,
-      head: [headers],
-      body: data,
-      margin: { left: 20, right: 20 },
-      styles: {
-        fontSize: 9,
-        cellPadding: 3,
-        lineColor: '#E5E7EB',
-        lineWidth: 0.1,
-        halign: 'center'
-      },
-      headStyles: {
-        fillColor: themeColor,
-        textColor: '#FFFFFF',
-        halign: 'center',
-        fontStyle: 'bold',
-        fontSize: 10
-      },
-      alternateRowStyles: {
-        fillColor: '#F9FAFB'
-      },
-      columnStyles: {
-        0: { halign: 'center', fontStyle: 'normal' },
-        1: { halign: 'center', fontStyle: 'normal' }
-      }
-    });
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (pdf as any).lastAutoTable.finalY + 10;
+    return y;
   };
 
-  const addChartWithDirections = async (
-    pdf: jsPDF,
-    chartImage: string,
-    directionsImage: string | null,
-    x: number,
-    y: number,
-    maxWidth: number,
-    maxHeight: number
-  ): Promise<{ yEnd: number }> => {
-    let currentY = y;
-    
-    console.log(`📊 Ajout graphique et directions au PDF:`);
-    console.log(`  - Chart image: ${chartImage ? 'présente' : 'absente'} (${chartImage ? chartImage.length : 0} caractères)`);
-    console.log(`  - Directions image: ${directionsImage ? 'présente' : 'absente'} (${directionsImage ? directionsImage.length : 0} caractères)`);
-    
-    // Ajouter le graphique principal
-    if (chartImage) {
-      console.log(`📈 Ajout du graphique principal...`);
-      const chartResult = await addImageWithAspectRatio(
-        pdf,
-        chartImage,
-        x,
-        currentY,
-        maxWidth,
-        maxHeight * 0.7 // 70% de l'espace pour le graphique
-      );
-      currentY = chartResult.yEnd + 5; // Petit espacement
-      console.log(`✅ Graphique principal ajouté, nouvelle position Y: ${currentY}`);
-    }
-    
-    // Ajouter les directions si disponibles
-    if (directionsImage) {
-      console.log(`🧭 Ajout des directions...`);
-      const directionsResult = await addImageWithAspectRatio(
-        pdf,
-        directionsImage,
-        x,
-        currentY,
-        maxWidth,
-        maxHeight * 0.3 // 30% de l'espace pour les directions
-      );
-      currentY = directionsResult.yEnd;
-      console.log(`✅ Directions ajoutées, position finale Y: ${currentY}`);
-    } else {
-      console.log(`⚠️ Aucune image de directions à ajouter`);
-    }
-    
-    return { yEnd: currentY };
+  const addSectionTitle = (pdf: jsPDF, y: number, title: string, color: [number, number, number]): number => {
+    y = checkNewPage(pdf, y, 20);
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    pdf.setFillColor(...color);
+    pdf.rect(15, y - 2, pageWidth - 30, 10, 'F');
+    pdf.setFontSize(11);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setTextColor(...COLORS.white);
+    pdf.text(title, 20, y + 5);
+    pdf.setTextColor(...COLORS.black);
+    return y + 14;
   };
 
-  const addImageWithAspectRatio = async (
-    pdf: jsPDF,
-    imgData: string,
-    x: number,
-    y: number,
-    maxWidth: number,
-    maxHeight: number
-  ): Promise<{ width: number; height: number; yEnd: number }> => {
+  const addImageWithAspectRatio = (
+    pdf: jsPDF, imgData: string, x: number, y: number, maxWidth: number, _maxHeight: number
+  ): Promise<number> => {
     return new Promise((resolve) => {
       const img = new Image();
       img.onload = () => {
-        const aspectRatio = img.height / img.width;
-        let imgWidth = maxWidth;
-        let imgHeight = imgWidth * aspectRatio;
-        
-        // Si l'image est trop haute, ajuster la largeur
-        if (imgHeight > maxHeight) {
-          imgHeight = maxHeight;
-          imgWidth = imgHeight / aspectRatio;
-        }
-        
-        pdf.addImage(imgData, 'PNG', x, y, imgWidth, imgHeight);
-        resolve({ width: imgWidth, height: imgHeight, yEnd: y + imgHeight });
+        const ratio = img.height / img.width;
+        // Toujours utiliser la largeur complète pour que le graphique
+        // soit aligné et justifié comme les tableaux
+        const w = maxWidth;
+        const h = w * ratio;
+        pdf.addImage(imgData, 'PNG', x, y, w, h);
+        resolve(y + h);
       };
+      img.onerror = () => resolve(y);
       img.src = imgData;
     });
   };
 
+  // ========== HELPERS DE RISQUES ==========
+  function getLightningRisk(humidity: number, pressure: number, temp: number): string {
+    const score = (humidity > 80 ? 0.3 : 0) + (pressure < 1010 ? 0.4 : 0) + (temp > 30 ? 0.3 : 0);
+    return score > 0.7 ? 'high' : score > 0.4 ? 'medium' : 'low';
+  }
+
+  function getFogRisk(visibility: number, humidity: number): string {
+    if (visibility < 2) return 'high';
+    if (visibility < 5 && humidity > 85) return 'medium';
+    return 'low';
+  }
+
+  // ========== GÉNÉRATION PDF ==========
   const generatePDF = async () => {
     setIsGeneratingPDF(true);
-    
-    console.log('🚀 Début génération PDF...');
-    
+
     try {
       const pdf = new jsPDF('p', 'mm', 'a4');
       const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const margin = 20;
-      let yPosition = margin;
+      const margin = 15;
+      const contentWidth = pageWidth - 2 * margin;
+      let y = 0;
 
-      // Configuration des sections et couleurs
-      const sectionConfig = {
-        wind: {
-          title: 'DONNÉES VENT',
-          color: '#2563EB', // Bleu
-          headers: ['Date', 'Heure', 'Vitesse 10m (kt)', 'Direction (°)', 'Rafales (kt)'],
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          getData: (item: any) => {
-            const dateTime = formatDateTime(item.timestamp);
-            return [
-              dateTime.date,
-              dateTime.time,
-              item.windSpeed10m.toFixed(1),
-              Math.round(item.windDirection).toString(),
-              item.windGust10m.toFixed(1)
-            ];
-          }
-        },
-        waves: {
-          title: 'DONNÉES VAGUES',
-          color: '#0891B2', // Cyan
-          headers: ['Date', 'Heure', 'Hauteur Sig. (m)', 'Période (s)', 'Direction (°)'],
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          getData: (item: any) => {
-            const dateTime = formatDateTime(item.timestamp);
-            return [
-              dateTime.date,
-              dateTime.time,
-              item.significantHeight.toFixed(2),
-              item.wavePeriod.toFixed(1),
-              Math.round(item.waveDirection).toString()
-            ];
-          }
-        },
-        currents: {
-          title: 'DONNÉES COURANTS',
-          color: '#7C3AED', // Violet
-          headers: ['Date', 'Heure', 'Vitesse Tot. (m/s)', 'Direction (°)', 'Comp. Marée'],
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          getData: (item: any) => {
-            const dateTime = formatDateTime(item.timestamp);
-            return [
-              dateTime.date,
-              dateTime.time,
-              item.totalSpeed.toFixed(2),
-              Math.round(item.currentDirection).toString(),
-              item.tidalComponent.toFixed(2)
-            ];
-          }
-        },
-        waterLevel: {
-          title: 'NIVEAU D\'EAU',
-          color: '#059669', // Vert
-          headers: ['Date', 'Heure', 'Niveau LAT (m)', 'MSL (m)'],
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          getData: (item: any) => {
-            const dateTime = formatDateTime(item.timestamp);
-            return [
-              dateTime.date,
-              dateTime.time,
-              item.heightAboveLAT.toFixed(2),
-              item.seaLevelMSL.toFixed(2)
-            ];
-          }
-        },
-        ensemble: {
-          title: 'PRÉVISIONS D\'ENSEMBLE',
-          color: '#DC2626', // Rouge
-          headers: ['Date', 'Heure', 'Vitesse moy. (kt)', 'Direction (°)', 'Incertitude (kt)'],
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          getData: (item: any) => {
-            const dateTime = formatDateTime(item.timestamp);
-            return [
-              dateTime.date,
-              dateTime.time,
-              item.windSpeed50mMean.toFixed(1),
-              Math.round(item.windDirectionMean).toString(),
-              `${item.uncertainty25_75[0].toFixed(0)}-${item.uncertainty25_75[1].toFixed(0)}`
-            ];
-          }
-        }
-      };
+      // ===== PAGE 1: COUVERTURE =====
+      pdf.setFillColor(...COLORS.headerBg);
+      pdf.rect(0, 0, pageWidth, 55, 'F');
 
-      // En-tête du bulletin avec style professionnel
-      pdf.setFillColor(240, 248, 255); // Bleu très clair
-      pdf.rect(0, 0, pageWidth, 50, 'F');
-      
-      pdf.setFontSize(20);
+      pdf.setFontSize(22);
       pdf.setFont('helvetica', 'bold');
-      pdf.setTextColor(30, 64, 175); // Bleu foncé
-      pdf.text('BULLETIN MÉTÉOROLOGIQUE MARITIME', pageWidth / 2, 20, { align: 'center' });
-      
-      pdf.setFontSize(14);
+      pdf.setTextColor(...COLORS.white);
+      pdf.text(L.bulletinTitle, pageWidth / 2, 18, { align: 'center' });
+
+      pdf.setFontSize(11);
       pdf.setFont('helvetica', 'normal');
-      pdf.setTextColor(55, 65, 81); // Gris foncé
-      pdf.text(platformName, pageWidth / 2, 30, { align: 'center' });
-      
+      pdf.setTextColor(200, 210, 230);
+      pdf.text(L.subtitle, pageWidth / 2, 27, { align: 'center' });
+
+      pdf.setFillColor(30, 41, 59);
+      pdf.rect(0, 32, pageWidth, 23, 'F');
+
+      pdf.setFontSize(14);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setTextColor(...COLORS.white);
+      pdf.text(platformName, pageWidth / 2, 41, { align: 'center' });
+
       pdf.setFontSize(10);
-      pdf.text(`Position: ${formatCoordinates(platformCoordinates.lat, platformCoordinates.lng)}`, pageWidth / 2, 37, { align: 'center' });
-      pdf.text(`Généré le: ${formatDate(currentDate)}`, pageWidth / 2, 44, { align: 'center' });
-      
-      yPosition = 60;
+      pdf.setFont('helvetica', 'normal');
+      pdf.text(
+        `${L.position}: ${formatCoordinates(platformCoordinates.lat, platformCoordinates.lng)}  |  ${L.issued}: ${formatDate(currentDate!)} UTC`,
+        pageWidth / 2, 50, { align: 'center' }
+      );
 
-      // Traitement dynamique des sections sélectionnées
-      const sections = ['wind', 'waves', 'currents', 'waterLevel', 'ensemble'] as const;
-      
-      for (const sectionKey of sections) {
-        if (!selectedSections[sectionKey]) continue;
-        
-        const section = sectionConfig[sectionKey];
-        const dataKey = sectionKey === 'waterLevel' ? 'waterLevel' : sectionKey;
-        const data = weatherData[dataKey as keyof MarineWeatherData];
-        
-        if (!Array.isArray(data) || data.length === 0) continue;
+      y = 65;
 
-        // Vérifier si on a besoin d'une nouvelle page
-        if (yPosition > pageHeight - 100) {
-          pdf.addPage();
-          yPosition = margin;
-        }
+      // Période de validité
+      if (weatherData.wind.length > 0) {
+        const first = formatDateTime(weatherData.wind[0].timestamp);
+        const last = formatDateTime(weatherData.wind[weatherData.wind.length - 1].timestamp);
 
-        // Titre de section avec fond coloré
-        pdf.setFillColor(...hexToRgb(section.color), 0.1);
-        pdf.rect(margin, yPosition - 5, pageWidth - 2 * margin, 12, 'F');
-        
-        pdf.setFontSize(16);
+        pdf.setFillColor(...COLORS.lightGray);
+        pdf.roundedRect(margin, y, contentWidth, 14, 3, 3, 'F');
+        pdf.setFontSize(9);
         pdf.setFont('helvetica', 'bold');
-        pdf.setTextColor(...hexToRgb(section.color));
-        pdf.text(section.title, margin + 5, yPosition + 2);
-        yPosition += 15;
-
-        // Capture et ajout du graphique avec directions
-        if (includeCharts) {
-          console.log(`🎯 Début double capture pour section: ${sectionKey}`);
-          
-          const chartTypes: { [key: string]: string } = {
-            wind: 'wind',
-            waves: 'wave',
-            currents: 'current',
-            waterLevel: 'water-level',
-            ensemble: 'ensemble'
-          };
-          
-          // Capture 1: Graphique Chart.js
-          const chartImage = await captureChart(chartTypes[sectionKey]);
-          
-          // Capture 2: Éléments de direction
-          const directionsImage = await captureDirections(chartTypes[sectionKey]);
-          
-          if (chartImage) {
-            try {
-              console.log(`✅ Images capturées pour: ${sectionKey} (Chart: ✓, Directions: ${directionsImage ? '✓' : '✗'})`);
-              
-              const maxWidth = pageWidth - 2 * margin;
-              const maxHeight = 140; // Augmenter l'espace pour accommoder les deux images
-              
-              // Utiliser la fonction combinée pour organiser les images
-              const combinedResult = await addChartWithDirections(
-                pdf,
-                chartImage,
-                directionsImage,
-                margin,
-                yPosition,
-                maxWidth,
-                maxHeight
-              );
-              
-              yPosition = combinedResult.yEnd + 10;
-              
-              console.log(`📄 Graphiques combinés ajoutés au PDF pour: ${sectionKey}, nouvelle position Y: ${yPosition}`);
-              
-              // Vérifier si on a besoin d'une nouvelle page après le graphique
-              if (yPosition > pageHeight - 80) {
-                pdf.addPage();
-                yPosition = margin;
-                console.log(`📄 Nouvelle page ajoutée après graphique: ${sectionKey}`);
-              }
-              
-            } catch (error) {
-              console.error(`❌ Erreur lors de l'ajout du graphique ${sectionKey} au PDF:`, error);
-            }
-          } else {
-            console.warn(`⚠️ Aucune image de graphique capturée pour: ${sectionKey}`);
-          }
-        }
-
-        // Préparer les données du tableau
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const tableData = data.slice(0, 12).map((item: any) => section.getData(item));
-        
-        // Ajouter le tableau stylé
-        pdf.setTextColor(0, 0, 0); // Noir pour le texte
-        yPosition = addStyledTable(
-          pdf,
-          yPosition,
-          section.headers,
-          tableData,
-          section.color,
-          'Données détaillées'
+        pdf.setTextColor(...COLORS.headerBg);
+        pdf.text(L.validityPeriod, margin + 5, y + 5);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(8);
+        pdf.text(
+          `${L.validityFrom} ${first.full} ${first.time} ${L.validityTo} ${last.full} ${last.time} UTC  —  ${weatherData.wind.length} ${L.forecastPoints}`,
+          margin + 5, y + 11
         );
-        
-        yPosition += 10; // Espacement entre sections
+        y += 20;
       }
 
-      // Pied de page
+      // ===== SECTION 0: CONDITIONS TEMPS RÉEL =====
+      if (selectedSections.realTime && realTimeData) {
+        const rtWind = realTimeData.wind[0];
+        const rtWaves = realTimeData.waves[0];
+        const rtCurrents = realTimeData.currents[0];
+        const rtWater = realTimeData.waterLevel?.[0];
+
+        y = addSectionTitle(pdf, y, L.realTimeTitle, COLORS.headerBg);
+
+        pdf.setFontSize(7.5);
+        pdf.setTextColor(...COLORS.gray);
+        const rtTime = new Date(rtWind.timestamp);
+        pdf.text(`${L.latestData}: ${rtTime.toLocaleString(locale)} UTC`, margin, y);
+        y += 5;
+
+        const lightningRisk = getLightningRisk(rtWind.humidity, rtWind.pressure, rtWind.airTemperature);
+        const fogRisk = getFogRisk(rtWind.visibility, rtWind.humidity);
+
+        const rtTableData: string[][] = [
+          [L.windMean10m, `${WeatherUtils.msToKnots(rtWind.windSpeed10m).toFixed(1)} kt`],
+          [L.gusts10m, `${WeatherUtils.msToKnots(rtWind.windGust10m).toFixed(1)} kt`],
+          [L.windMean50m, `${WeatherUtils.msToKnots(rtWind.windSpeed50m).toFixed(1)} kt`],
+          [L.gusts50m, `${WeatherUtils.msToKnots(rtWind.windGust50m).toFixed(1)} kt`],
+          [L.windDir, `${Math.round(rtWind.windDirection)}° (${WeatherUtils.windDirectionToText(rtWind.windDirection)})`],
+          [L.sigHeight, `${rtWaves.significantHeight.toFixed(2)} m`],
+          [L.maxHeight, `${rtWaves.maxHeight.toFixed(2)} m`],
+          [L.period, `${rtWaves.wavePeriod.toFixed(1)} s`],
+          [L.waveDir, `${Math.round(rtWaves.waveDirection)}°`],
+          [L.totalCurrent, `${rtCurrents.totalSpeed.toFixed(3)} m/s (${(rtCurrents.totalSpeed * 1.944).toFixed(2)} kt)`],
+          [L.currentDir, `${Math.round(rtCurrents.currentDirection)}°`],
+        ];
+
+        if (rtWater) {
+          rtTableData.push([L.waterLevelMSL, `${rtWater.waterLevel.toFixed(2)} m`]);
+          rtTableData.push([L.heightLAT, `${rtWater.heightAboveLAT.toFixed(2)} m`]);
+        }
+
+        rtTableData.push(
+          [L.airSeaTemp, `${rtWind.airTemperature.toFixed(1)}°C / ${rtWind.seaTemperature.toFixed(1)}°C`],
+          [L.relHumidity, `${Math.round(rtWind.humidity)}%`],
+          [L.atmPressure, `${rtWind.pressure.toFixed(1)} hPa`],
+          [L.visibility, rtWind.visibility >= 10 ? '> 10 km' : `${rtWind.visibility.toFixed(1)} km`],
+          [L.lightningRisk, lightningRisk === 'high' ? L.riskHigh : lightningRisk === 'medium' ? L.riskMedium : L.riskLow],
+          [L.fogRisk, fogRisk === 'high' ? L.riskHigh : fogRisk === 'medium' ? L.riskMedium : L.riskLow]
+        );
+
+        autoTable(pdf, {
+          startY: y,
+          head: [[L.parameter, L.currentValue]],
+          body: rtTableData,
+          margin: { left: margin, right: margin },
+          styles: { fontSize: 8, cellPadding: 2.5, lineColor: [229, 231, 235], lineWidth: 0.1 },
+          headStyles: { fillColor: COLORS.headerBg, textColor: COLORS.white, fontStyle: 'bold', fontSize: 9 },
+          columnStyles: {
+            0: { fontStyle: 'bold', cellWidth: 75 },
+            1: { halign: 'center' }
+          },
+          alternateRowStyles: { fillColor: [249, 250, 251] }
+        });
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        y = (pdf as any).lastAutoTable.finalY + 10;
+      }
+
+      // ===== SECTION 1: VENT =====
+      if (selectedSections.wind && weatherData.wind.length > 0) {
+        y = checkNewPage(pdf, y, 80);
+        y = addSectionTitle(pdf, y, L.windTitle, COLORS.sectionWind);
+
+        if (includeCharts) {
+          const chartImg = await captureChart('wind');
+          if (chartImg) {
+            y = checkNewPage(pdf, y, 75);
+            y = await addImageWithAspectRatio(pdf, chartImg, margin, y, contentWidth, 65);
+            y += 5;
+          }
+        }
+
+        // Tableau directions vent (compact)
+        y = checkNewPage(pdf, y, 20);
+        const dirHeaders = weatherData.wind.map(item => {
+          const dt = formatDateTime(item.timestamp);
+          return `${dt.date}\n${dt.time}`;
+        });
+        const dirValues = weatherData.wind.map(item =>
+          `${Math.round(item.windDirection)}°\n${WeatherUtils.windDirectionToText(item.windDirection)}`
+        );
+
+        pdf.setFontSize(8);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setTextColor(...COLORS.sectionWind);
+        pdf.text(L.windDirLabel, margin, y + 3);
+        y += 6;
+
+        autoTable(pdf, {
+          startY: y,
+          head: [dirHeaders],
+          body: [dirValues],
+          margin: { left: margin, right: margin },
+          styles: { fontSize: 6, cellPadding: 1.5, halign: 'center', lineColor: [229, 231, 235], lineWidth: 0.1 },
+          headStyles: { fillColor: [219, 234, 254], textColor: COLORS.sectionWind, fontStyle: 'bold', fontSize: 5.5 },
+          bodyStyles: { fontStyle: 'bold' }
+        });
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        y = (pdf as any).lastAutoTable.finalY + 5;
+
+        // Tableau données vent
+        y = checkNewPage(pdf, y, 50);
+        const windHeaders = [L.date, L.time, L.windV10, L.windG10, L.windV50, L.windG50, 'Dir (°)', L.dir];
+        const windData = weatherData.wind.map(item => {
+          const dt = formatDateTime(item.timestamp);
+          return [
+            `${dt.dayName} ${dt.date}`, dt.time,
+            WeatherUtils.msToKnots(item.windSpeed10m).toFixed(1),
+            WeatherUtils.msToKnots(item.windGust10m).toFixed(1),
+            WeatherUtils.msToKnots(item.windSpeed50m).toFixed(1),
+            WeatherUtils.msToKnots(item.windGust50m).toFixed(1),
+            Math.round(item.windDirection).toString(),
+            WeatherUtils.windDirectionToText(item.windDirection)
+          ];
+        });
+
+        autoTable(pdf, {
+          startY: y,
+          head: [windHeaders],
+          body: windData,
+          margin: { left: margin, right: margin },
+          styles: { fontSize: 7, cellPadding: 2, lineColor: [229, 231, 235], lineWidth: 0.1, halign: 'center' },
+          headStyles: { fillColor: COLORS.sectionWind, textColor: COLORS.white, fontStyle: 'bold', fontSize: 7 },
+          alternateRowStyles: { fillColor: [239, 246, 255] },
+          columnStyles: { 0: { halign: 'left', cellWidth: 24 } },
+          didParseCell: (data) => {
+            if (data.section === 'body') {
+              const col = data.column.index;
+              const val = parseFloat(String(data.cell.raw));
+              if ((col === 2 || col === 4) && val >= 25) {
+                data.cell.styles.textColor = COLORS.red;
+                data.cell.styles.fontStyle = 'bold';
+              } else if ((col === 3 || col === 5) && val >= 30) {
+                data.cell.styles.textColor = COLORS.red;
+                data.cell.styles.fontStyle = 'bold';
+              }
+            }
+          }
+        });
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        y = (pdf as any).lastAutoTable.finalY + 10;
+      }
+
+      // ===== SECTION 2: VAGUES =====
+      if (selectedSections.waves && weatherData.waves.length > 0) {
+        y = checkNewPage(pdf, y, 80);
+        y = addSectionTitle(pdf, y, L.wavesTitle, COLORS.sectionWave);
+
+        if (includeCharts) {
+          const chartImg = await captureChart('wave');
+          if (chartImg) {
+            y = checkNewPage(pdf, y, 75);
+            y = await addImageWithAspectRatio(pdf, chartImg, margin, y, contentWidth, 65);
+            y += 5;
+          }
+        }
+
+        // Tableau direction + période (compact)
+        y = checkNewPage(pdf, y, 20);
+        const waveDirHeaders = weatherData.waves.map(item => {
+          const dt = formatDateTime(item.timestamp);
+          return `${dt.date}\n${dt.time}`;
+        });
+        const waveDirValues = weatherData.waves.map(item => `${Math.round(item.waveDirection)}°`);
+        const wavePeriodValues = weatherData.waves.map(item => `${item.wavePeriod.toFixed(1)}s`);
+
+        pdf.setFontSize(8);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setTextColor(...COLORS.sectionWave);
+        pdf.text(L.waveDirLabel, margin, y + 3);
+        y += 6;
+
+        autoTable(pdf, {
+          startY: y,
+          head: [waveDirHeaders],
+          body: [waveDirValues, wavePeriodValues],
+          margin: { left: margin, right: margin },
+          styles: { fontSize: 6, cellPadding: 1.5, halign: 'center', lineColor: [229, 231, 235], lineWidth: 0.1 },
+          headStyles: { fillColor: [207, 250, 254], textColor: COLORS.sectionWave, fontStyle: 'bold', fontSize: 5.5 },
+          bodyStyles: { fontStyle: 'bold' }
+        });
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        y = (pdf as any).lastAutoTable.finalY + 5;
+
+        // Tableau données vagues
+        y = checkNewPage(pdf, y, 50);
+        const waveHeaders = [L.date, L.time, L.hs, L.hmax, L.swell, L.windSea, 'Dir (°)', L.tz, L.swellPeriod];
+        const waveData = weatherData.waves.map(item => {
+          const dt = formatDateTime(item.timestamp);
+          return [
+            `${dt.dayName} ${dt.date}`, dt.time,
+            item.significantHeight.toFixed(2), item.maxHeight.toFixed(2),
+            item.swellHeight.toFixed(2), item.windWaveHeight.toFixed(2),
+            Math.round(item.waveDirection).toString(),
+            item.wavePeriod.toFixed(1), item.swellPeriod.toFixed(1)
+          ];
+        });
+
+        autoTable(pdf, {
+          startY: y,
+          head: [waveHeaders],
+          body: waveData,
+          margin: { left: margin, right: margin },
+          styles: { fontSize: 7, cellPadding: 2, lineColor: [229, 231, 235], lineWidth: 0.1, halign: 'center' },
+          headStyles: { fillColor: COLORS.sectionWave, textColor: COLORS.white, fontStyle: 'bold', fontSize: 7 },
+          alternateRowStyles: { fillColor: [236, 254, 255] },
+          columnStyles: { 0: { halign: 'left', cellWidth: 24 } },
+          didParseCell: (data) => {
+            if (data.section === 'body') {
+              const col = data.column.index;
+              const val = parseFloat(String(data.cell.raw));
+              if (col === 2 && val >= 2.5) {
+                data.cell.styles.textColor = COLORS.red;
+                data.cell.styles.fontStyle = 'bold';
+              }
+            }
+          }
+        });
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        y = (pdf as any).lastAutoTable.finalY + 10;
+      }
+
+      // ===== SECTION 3: COURANTS ET MARÉE =====
+      if (selectedSections.currents && weatherData.currents.length > 0) {
+        y = checkNewPage(pdf, y, 80);
+        y = addSectionTitle(pdf, y, L.currentsTitle, COLORS.sectionCurrent);
+
+        if (includeCharts) {
+          const chartImg = await captureChart('current');
+          if (chartImg) {
+            y = checkNewPage(pdf, y, 75);
+            y = await addImageWithAspectRatio(pdf, chartImg, margin, y, contentWidth, 65);
+            y += 5;
+          }
+        }
+
+        // Tableau direction courant (compact)
+        y = checkNewPage(pdf, y, 20);
+        const curDirHeaders = weatherData.currents.map(item => {
+          const dt = formatDateTime(item.timestamp);
+          return `${dt.date}\n${dt.time}`;
+        });
+        const curDirValues = weatherData.currents.map(item => `${Math.round(item.currentDirection)}°`);
+        const curSpeedValues = weatherData.currents.map(item => `${item.totalSpeed.toFixed(2)}`);
+
+        pdf.setFontSize(8);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setTextColor(...COLORS.sectionCurrent);
+        pdf.text(L.curDirLabel, margin, y + 3);
+        y += 6;
+
+        autoTable(pdf, {
+          startY: y,
+          head: [curDirHeaders],
+          body: [curDirValues, curSpeedValues],
+          margin: { left: margin, right: margin },
+          styles: { fontSize: 6, cellPadding: 1.5, halign: 'center', lineColor: [229, 231, 235], lineWidth: 0.1 },
+          headStyles: { fillColor: [237, 233, 254], textColor: COLORS.sectionCurrent, fontStyle: 'bold', fontSize: 5.5 },
+          bodyStyles: { fontStyle: 'bold' }
+        });
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        y = (pdf as any).lastAutoTable.finalY + 5;
+
+        // Tableau données courants
+        y = checkNewPage(pdf, y, 50);
+        const currentHeaders = [L.date, L.time, L.totalSpeedMs, L.totalSpeedKt, L.tidal, L.residual, 'Dir (°)'];
+        const currentData = weatherData.currents.map(item => {
+          const dt = formatDateTime(item.timestamp);
+          return [
+            `${dt.dayName} ${dt.date}`, dt.time,
+            item.totalSpeed.toFixed(3), (item.totalSpeed * 1.944).toFixed(2),
+            item.tidalComponent.toFixed(3), item.residualComponent.toFixed(3),
+            Math.round(item.currentDirection).toString()
+          ];
+        });
+
+        autoTable(pdf, {
+          startY: y,
+          head: [currentHeaders],
+          body: currentData,
+          margin: { left: margin, right: margin },
+          styles: { fontSize: 7, cellPadding: 2, lineColor: [229, 231, 235], lineWidth: 0.1, halign: 'center' },
+          headStyles: { fillColor: COLORS.sectionCurrent, textColor: COLORS.white, fontStyle: 'bold', fontSize: 7 },
+          alternateRowStyles: { fillColor: [245, 243, 255] },
+          columnStyles: { 0: { halign: 'left', cellWidth: 24 } }
+        });
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        y = (pdf as any).lastAutoTable.finalY + 10;
+      }
+
+      // ===== SECTION 4: NIVEAU D'EAU =====
+      if (selectedSections.waterLevel && weatherData.waterLevel.length > 0) {
+        y = checkNewPage(pdf, y, 80);
+        y = addSectionTitle(pdf, y, L.waterLevelTitle, COLORS.sectionWater);
+
+        if (includeCharts) {
+          const chartImg = await captureChart('water-level');
+          if (chartImg) {
+            y = checkNewPage(pdf, y, 75);
+            y = await addImageWithAspectRatio(pdf, chartImg, margin, y, contentWidth, 65);
+            y += 5;
+          }
+        }
+
+        y = checkNewPage(pdf, y, 50);
+        const waterHeaders = [L.date, L.time, L.heightLATCol, L.levelMSL];
+        const waterData = weatherData.waterLevel.map(item => {
+          const dt = formatDateTime(item.timestamp);
+          return [
+            `${dt.dayName} ${dt.date}`, dt.time,
+            item.heightAboveLAT.toFixed(2), item.seaLevelMSL.toFixed(2)
+          ];
+        });
+
+        autoTable(pdf, {
+          startY: y,
+          head: [waterHeaders],
+          body: waterData,
+          margin: { left: margin, right: margin },
+          styles: { fontSize: 7.5, cellPadding: 2.5, lineColor: [229, 231, 235], lineWidth: 0.1, halign: 'center' },
+          headStyles: { fillColor: COLORS.sectionWater, textColor: COLORS.white, fontStyle: 'bold', fontSize: 8 },
+          alternateRowStyles: { fillColor: [236, 253, 245] },
+          columnStyles: { 0: { halign: 'left', cellWidth: 35 } }
+        });
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        y = (pdf as any).lastAutoTable.finalY + 10;
+      }
+
+      // ===== SECTION 5: PRÉVISIONS D'ENSEMBLE =====
+      if (selectedSections.ensemble && weatherData.ensemble.length > 0) {
+        y = checkNewPage(pdf, y, 80);
+        y = addSectionTitle(pdf, y, L.ensembleTitle, COLORS.sectionEnsemble);
+
+        if (includeCharts) {
+          const chartImg = await captureChart('ensemble');
+          if (chartImg) {
+            y = checkNewPage(pdf, y, 75);
+            y = await addImageWithAspectRatio(pdf, chartImg, margin, y, contentWidth, 65);
+            y += 5;
+          }
+        }
+
+        // Tableau direction ensemble (compact)
+        y = checkNewPage(pdf, y, 20);
+        const ensDirHeaders = weatherData.ensemble.map(item => {
+          const dt = formatDateTime(item.timestamp);
+          return `${dt.date}\n${dt.time}`;
+        });
+        const ensDirValues = weatherData.ensemble.map(item =>
+          `${Math.round(item.windDirectionMean)}° ±${Math.round((item.windDirectionUncertainty[1] - item.windDirectionUncertainty[0]) / 2)}°`
+        );
+        const ensSpeedValues = weatherData.ensemble.map(item =>
+          `${WeatherUtils.msToKnots(item.windSpeed50mMean).toFixed(1)} kt`
+        );
+
+        pdf.setFontSize(8);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setTextColor(...COLORS.sectionEnsemble);
+        pdf.text(L.ensDirLabel, margin, y + 3);
+        y += 6;
+
+        autoTable(pdf, {
+          startY: y,
+          head: [ensDirHeaders],
+          body: [ensDirValues, ensSpeedValues],
+          margin: { left: margin, right: margin },
+          styles: { fontSize: 6, cellPadding: 1.5, halign: 'center', lineColor: [229, 231, 235], lineWidth: 0.1 },
+          headStyles: { fillColor: [254, 226, 226], textColor: COLORS.sectionEnsemble, fontStyle: 'bold', fontSize: 5.5 },
+          bodyStyles: { fontStyle: 'bold' }
+        });
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        y = (pdf as any).lastAutoTable.finalY + 5;
+
+        // Tableau détaillé
+        y = checkNewPage(pdf, y, 50);
+        const ensHeaders = [L.date, L.time, L.mean, 'P25 (kt)', 'P75 (kt)', 'P5 (kt)', 'P95 (kt)', 'Dir (°)', '± Dir'];
+        const ensData = weatherData.ensemble.map(item => {
+          const dt = formatDateTime(item.timestamp);
+          return [
+            `${dt.dayName} ${dt.date}`, dt.time,
+            WeatherUtils.msToKnots(item.windSpeed50mMean).toFixed(1),
+            WeatherUtils.msToKnots(item.uncertainty25_75[0]).toFixed(1),
+            WeatherUtils.msToKnots(item.uncertainty25_75[1]).toFixed(1),
+            WeatherUtils.msToKnots(item.uncertainty5_95[0]).toFixed(1),
+            WeatherUtils.msToKnots(item.uncertainty5_95[1]).toFixed(1),
+            Math.round(item.windDirectionMean).toString(),
+            `${item.windDirectionUncertainty[0]}°/+${item.windDirectionUncertainty[1]}°`
+          ];
+        });
+
+        autoTable(pdf, {
+          startY: y,
+          head: [ensHeaders],
+          body: ensData,
+          margin: { left: margin, right: margin },
+          styles: { fontSize: 7, cellPadding: 2, lineColor: [229, 231, 235], lineWidth: 0.1, halign: 'center' },
+          headStyles: { fillColor: COLORS.sectionEnsemble, textColor: COLORS.white, fontStyle: 'bold', fontSize: 7 },
+          alternateRowStyles: { fillColor: [254, 242, 242] },
+          columnStyles: { 0: { halign: 'left', cellWidth: 24 } }
+        });
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        y = (pdf as any).lastAutoTable.finalY + 10;
+      }
+
+      // ===== PIEDS DE PAGE =====
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const totalPages = (pdf as any).internal.getNumberOfPages();
       for (let i = 1; i <= totalPages; i++) {
         pdf.setPage(i);
-        pdf.setFontSize(8);
-        pdf.setTextColor(107, 114, 128); // Gris
-        pdf.text(`Page ${i} sur ${totalPages}`, pageWidth - margin, pageHeight - 10, { align: 'right' });
-        pdf.text(`Bulletin généré automatiquement - ${platformName}`, margin, pageHeight - 10);
+        addPageFooter(pdf, i, totalPages);
       }
 
-      // Sauvegarder le PDF
-      const fileName = `bulletin-meteo-${platformName.replace(/\s+/g, '-').toLowerCase()}-${currentDate.toISOString().split('T')[0]}.pdf`;
-      console.log(`💾 Sauvegarde du PDF: ${fileName}`);
+      const fileName = `${L.fileName}-${currentDate!.toISOString().split('T')[0]}.pdf`;
       pdf.save(fileName);
-      console.log('✅ PDF généré avec succès !');
-      
+
     } catch (error) {
-      console.error('💥 Erreur lors de la génération PDF:', error);
-      alert('Erreur lors de la génération du PDF. Veuillez réessayer.');
+      console.error('PDF generation error:', error);
+      alert(L.errorGeneration);
     } finally {
       setIsGeneratingPDF(false);
     }
   };
 
-  // Fonction utilitaire pour convertir hex en RGB
-  const hexToRgb = (hex: string): [number, number, number] => {
-    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-    return result ? [
-      parseInt(result[1], 16),
-      parseInt(result[2], 16),
-      parseInt(result[3], 16)
-    ] : [0, 0, 0];
-  };
+  // ========== RENDU MODAL ==========
+  const sectionItems = [
+    { key: 'realTime' as const, label: L.realTimeLabel, icon: <Activity className="w-5 h-5 text-slate-600" />, desc: L.realTimeDesc },
+    { key: 'wind' as const, label: L.windLabel, icon: <Wind className="w-5 h-5 text-blue-600" />, desc: `${weatherData.wind.length} ${L.points}` },
+    { key: 'waves' as const, label: L.wavesLabel, icon: <Waves className="w-5 h-5 text-cyan-600" />, desc: `${weatherData.waves.length} ${L.points}` },
+    { key: 'currents' as const, label: L.currentsLabel, icon: <Navigation className="w-5 h-5 text-purple-600" />, desc: `${weatherData.currents.length} ${L.points}` },
+    { key: 'waterLevel' as const, label: L.waterLevelLabel, icon: <TrendingUp className="w-5 h-5 text-emerald-600" />, desc: `${weatherData.waterLevel.length} ${L.points}` },
+    { key: 'ensemble' as const, label: L.ensembleLabel, icon: <BarChart3 className="w-5 h-5 text-red-600" />, desc: `${weatherData.ensemble.length} ${L.pts} (31 ${L.members})` },
+  ];
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-        {/* En-tête de la modal */}
-        <div className="sticky top-0 bg-white border-b border-gray-200 p-6 rounded-t-lg">
+      <div className="bg-white rounded-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+        {/* En-tête */}
+        <div className="sticky top-0 bg-gradient-to-r from-slate-900 to-slate-800 p-5 rounded-t-xl z-10">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <div className="bg-blue-100 rounded-lg p-2">
-                <FileText className="w-6 h-6 text-blue-600" />
+              <div className="bg-white/10 rounded-lg p-2">
+                <FileText className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-gray-900">Bulletin Météorologique Maritime</h2>
-                <p className="text-sm text-gray-600">{platformName}</p>
+                <h2 className="text-lg font-bold text-white">{L.modalTitle}</h2>
+                <p className="text-sm text-slate-300">{platformName}</p>
               </div>
             </div>
-            <button
-              onClick={onClose}
-              className="text-gray-400 hover:text-gray-600 transition-colors"
-            >
+            <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
               <X className="w-6 h-6" />
             </button>
           </div>
         </div>
 
-        {/* Contenu de la modal */}
         <div className="p-6">
-          {/* Informations générales */}
-          <div className="bg-blue-50 rounded-lg p-4 mb-6">
-            <h3 className="font-semibold text-blue-900 mb-2">Informations de la plateforme</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-              <div>
-                <span className="text-blue-700 font-medium">Position:</span> {formatCoordinates(platformCoordinates.lat, platformCoordinates.lng)}
-              </div>
-              <div>
-                <span className="text-blue-700 font-medium">Généré le:</span> {formatDate(currentDate)}
-              </div>
-              <div>
-                <span className="text-blue-700 font-medium">Période:</span> 5 jours
-              </div>
-              <div>
-                <span className="text-blue-700 font-medium">Résolution:</span> Horaire
-              </div>
+          {/* Infos */}
+          <div className="bg-slate-50 rounded-lg p-4 mb-6 border border-slate-200">
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div><span className="font-semibold text-slate-700">{L.position}:</span> <span className="text-slate-600">{formatCoordinates(platformCoordinates.lat, platformCoordinates.lng)}</span></div>
+              <div><span className="font-semibold text-slate-700">Date:</span> <span className="text-slate-600">{formatDate(currentDate!)}</span></div>
+              <div><span className="font-semibold text-slate-700">{L.forecast}:</span> <span className="text-slate-600">{L.forecastValue}</span></div>
+              <div><span className="font-semibold text-slate-700">{L.resolution}:</span> <span className="text-slate-600">{L.resolutionValue}</span></div>
             </div>
           </div>
 
-          {/* Sélection des sections */}
-          <div className="mb-6">
-            <h3 className="font-semibold text-gray-900 mb-4">Sections à inclure dans le bulletin</h3>
-            
-            {/* Option pour inclure les graphiques */}
-            <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-              <div className="flex items-center space-x-3">
-                <input
-                  type="checkbox"
-                  id="includeCharts"
-                  checked={includeCharts}
-                  onChange={(e) => setIncludeCharts(e.target.checked)}
-                  className="w-4 h-4 text-blue-600 rounded"
-                />
-                <BarChart3 className="w-5 h-5 text-yellow-600" />
-                <label htmlFor="includeCharts" className="flex-1 font-medium text-yellow-800">
-                  Inclure les graphiques dans le PDF
-                  <div className="text-xs text-yellow-600 mt-1">
-                    Les graphiques seront capturés et intégrés au-dessus des tableaux de données
-                  </div>
-                </label>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              
-              <div className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50">
-                <input
-                  type="checkbox"
-                  id="wind"
-                  checked={selectedSections.wind}
-                  onChange={() => toggleSection('wind')}
-                  className="w-4 h-4 text-blue-600 rounded"
-                />
-                <Wind className="w-5 h-5 text-blue-600" />
-                <label htmlFor="wind" className="flex-1 font-medium text-gray-700">
-                  Données Vent
-                  <div className="text-xs text-gray-500">{weatherData.wind.length} points</div>
-                </label>
-              </div>
-
-              <div className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50">
-                <input
-                  type="checkbox"
-                  id="waves"
-                  checked={selectedSections.waves}
-                  onChange={() => toggleSection('waves')}
-                  className="w-4 h-4 text-blue-600 rounded"
-                />
-                <Waves className="w-5 h-5 text-blue-600" />
-                <label htmlFor="waves" className="flex-1 font-medium text-gray-700">
-                  Données Vagues
-                  <div className="text-xs text-gray-500">{weatherData.waves.length} points</div>
-                </label>
-              </div>
-
-              <div className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50">
-                <input
-                  type="checkbox"
-                  id="currents"
-                  checked={selectedSections.currents}
-                  onChange={() => toggleSection('currents')}
-                  className="w-4 h-4 text-blue-600 rounded"
-                />
-                <Navigation className="w-5 h-5 text-blue-600" />
-                <label htmlFor="currents" className="flex-1 font-medium text-gray-700">
-                  Courants & Marée
-                  <div className="text-xs text-gray-500">{weatherData.currents.length} points</div>
-                </label>
-              </div>
-
-              <div className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50">
-                <input
-                  type="checkbox"
-                  id="waterLevel"
-                  checked={selectedSections.waterLevel}
-                  onChange={() => toggleSection('waterLevel')}
-                  className="w-4 h-4 text-blue-600 rounded"
-                />
-                <TrendingUp className="w-5 h-5 text-blue-600" />
-                <label htmlFor="waterLevel" className="flex-1 font-medium text-gray-700">
-                  Niveau d&apos;Eau
-                  <div className="text-xs text-gray-500">{weatherData.waterLevel.length} points</div>
-                </label>
-              </div>
-
-              <div className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50">
-                <input
-                  type="checkbox"
-                  id="ensemble"
-                  checked={selectedSections.ensemble}
-                  onChange={() => toggleSection('ensemble')}
-                  className="w-4 h-4 text-blue-600 rounded"
-                />
-                <BarChart3 className="w-5 h-5 text-blue-600" />
-                <label htmlFor="ensemble" className="flex-1 font-medium text-gray-700">
-                  Ensemble Forecast
-                  <div className="text-xs text-gray-500">{weatherData.ensemble.length} points</div>
-                </label>
-              </div>
-            </div>
+          {/* Option graphiques */}
+          <div className="mb-5 p-3 bg-amber-50 border border-amber-200 rounded-lg flex items-center space-x-3">
+            <input type="checkbox" id="includeCharts" checked={includeCharts}
+              onChange={(e) => setIncludeCharts(e.target.checked)} className="w-4 h-4 text-blue-600 rounded" />
+            <BarChart3 className="w-5 h-5 text-amber-600" />
+            <label htmlFor="includeCharts" className="flex-1 text-sm font-medium text-amber-800">
+              {L.includeCharts}
+            </label>
           </div>
 
-          {/* Aperçu des données actuelles */}
-          <div className="mb-6">
-            <h3 className="font-semibold text-gray-900 mb-4">Aperçu des données actuelles</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              
-              {weatherData.wind.length > 0 && (
-                <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                  <div className="flex items-center space-x-2 mb-2">
-                    <Wind className="w-4 h-4 text-green-600" />
-                    <span className="font-medium text-green-800">Vent Actuel</span>
-                  </div>
-                  <div className="text-sm text-green-700">
-                    <div>{weatherData.wind[0].windSpeed10m.toFixed(1)} kt</div>
-                    <div>{Math.round(weatherData.wind[0].windDirection)}°</div>
-                  </div>
+          {/* Sections */}
+          <h3 className="font-semibold text-slate-800 mb-3 text-sm">{L.sections}</h3>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
+            {sectionItems.map(item => (
+              <div key={item.key}
+                className={`flex items-center space-x-2 p-3 border rounded-lg cursor-pointer transition-all ${
+                  selectedSections[item.key] ? 'bg-blue-50 border-blue-300 shadow-sm' : 'bg-white border-gray-200 opacity-50'
+                }`}
+                onClick={() => toggleSection(item.key)}>
+                <input type="checkbox" checked={selectedSections[item.key]} readOnly className="w-3.5 h-3.5 text-blue-600 rounded pointer-events-none" />
+                {item.icon}
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-semibold text-gray-800 truncate">{item.label}</div>
+                  <div className="text-xs text-gray-500">{item.desc}</div>
                 </div>
-              )}
-
-              {weatherData.waves.length > 0 && (
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                  <div className="flex items-center space-x-2 mb-2">
-                    <Waves className="w-4 h-4 text-blue-600" />
-                    <span className="font-medium text-blue-800">Vagues Actuelles</span>
-                  </div>
-                  <div className="text-sm text-blue-700">
-                    <div>{weatherData.waves[0].significantHeight.toFixed(2)} m</div>
-                    <div>{weatherData.waves[0].wavePeriod.toFixed(1)} s</div>
-                  </div>
-                </div>
-              )}
-
-              {weatherData.currents.length > 0 && (
-                <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
-                  <div className="flex items-center space-x-2 mb-2">
-                    <Navigation className="w-4 h-4 text-purple-600" />
-                    <span className="font-medium text-purple-800">Courant Actuel</span>
-                  </div>
-                  <div className="text-sm text-purple-700">
-                    <div>{weatherData.currents[0].totalSpeed.toFixed(2)} m/s</div>
-                    <div>{Math.round(weatherData.currents[0].currentDirection)}°</div>
-                  </div>
-                </div>
-              )}
-
-              {weatherData.waterLevel.length > 0 && (
-                <div className="bg-cyan-50 border border-cyan-200 rounded-lg p-4">
-                  <div className="flex items-center space-x-2 mb-2">
-                    <TrendingUp className="w-4 h-4 text-cyan-600" />
-                    <span className="font-medium text-cyan-800">Niveau d&apos;Eau</span>
-                  </div>
-                  <div className="text-sm text-cyan-700">
-                    <div>{weatherData.waterLevel[0].waterLevel.toFixed(2)} m</div>
-                  </div>
-                </div>
-              )}
-            </div>
+              </div>
+            ))}
           </div>
+
+          {/* Aperçu temps réel */}
+          {realTimeData && (
+            <div className="mb-4">
+              <h3 className="font-semibold text-slate-800 mb-3 text-sm">{L.previewTitle}</h3>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                  <div className="flex items-center space-x-1 mb-1">
+                    <Wind className="w-3.5 h-3.5 text-green-600" />
+                    <span className="text-xs font-semibold text-green-800">{L.wind10mLabel}</span>
+                  </div>
+                  <div className="text-lg font-bold text-green-700">
+                    {WeatherUtils.msToKnots(realTimeData.wind[0].windSpeed10m).toFixed(1)} <span className="text-xs">kt</span>
+                  </div>
+                </div>
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                  <div className="flex items-center space-x-1 mb-1">
+                    <Waves className="w-3.5 h-3.5 text-blue-600" />
+                    <span className="text-xs font-semibold text-blue-800">{L.wavesHsLabel}</span>
+                  </div>
+                  <div className="text-lg font-bold text-blue-700">
+                    {realTimeData.waves[0].significantHeight.toFixed(2)} <span className="text-xs">m</span>
+                  </div>
+                </div>
+                <div className="bg-purple-50 border border-purple-200 rounded-lg p-3">
+                  <div className="flex items-center space-x-1 mb-1">
+                    <Navigation className="w-3.5 h-3.5 text-purple-600" />
+                    <span className="text-xs font-semibold text-purple-800">{L.currentLabel}</span>
+                  </div>
+                  <div className="text-lg font-bold text-purple-700">
+                    {realTimeData.currents[0].totalSpeed.toFixed(3)} <span className="text-xs">m/s</span>
+                  </div>
+                </div>
+                <div className="bg-cyan-50 border border-cyan-200 rounded-lg p-3">
+                  <div className="flex items-center space-x-1 mb-1">
+                    <Thermometer className="w-3.5 h-3.5 text-cyan-600" />
+                    <span className="text-xs font-semibold text-cyan-800">{L.airSeaLabel}</span>
+                  </div>
+                  <div className="text-lg font-bold text-cyan-700">
+                    {realTimeData.wind[0].airTemperature.toFixed(1)}° <span className="text-xs">/ {realTimeData.wind[0].seaTemperature.toFixed(1)}°C</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Actions */}
-        <div className="sticky bottom-0 bg-white border-t border-gray-200 p-6 rounded-b-lg">
+        <div className="sticky bottom-0 bg-white border-t border-gray-200 p-5 rounded-b-xl">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-600">
-              Le bulletin sera généré avec les sections sélectionnées
+            <p className="text-xs text-gray-500">
+              {Object.values(selectedSections).filter(Boolean).length} {L.sectionsSelected}
             </p>
             <div className="flex space-x-3">
-              <button
-                onClick={onClose}
-                className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                Annuler
+              <button onClick={onClose}
+                className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-sm">
+                {L.cancel}
               </button>
-              <button
-                onClick={generatePDF}
-                disabled={isGeneratingPDF}
-                className="flex items-center space-x-2 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-400 transition-colors"
-              >
+              <button onClick={generatePDF} disabled={isGeneratingPDF}
+                className="flex items-center space-x-2 px-6 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:bg-slate-400 transition-colors text-sm font-medium">
                 {isGeneratingPDF ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                    <span>Génération...</span>
-                  </>
+                  <><div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div><span>{L.generating}</span></>
                 ) : (
-                  <>
-                    <Download className="w-4 h-4" />
-                    <span>Télécharger PDF</span>
-                  </>
+                  <><Download className="w-4 h-4" /><span>{L.generate}</span></>
                 )}
               </button>
             </div>

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useCurrentWeatherData } from '@/hooks/useWeatherData';
+import { WeatherUtils } from '@/utils/weather';
 
 interface WeatherMetric {
   label: string;
@@ -31,7 +32,7 @@ interface WeatherMetric {
 export const RealTimeWeatherCard: React.FC<{ className?: string }> = ({ 
   className = '' 
 }) => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   
   // États pour gérer les temps côté client uniquement
   const [clientTime, setClientTime] = useState<Date | null>(null);
@@ -63,7 +64,7 @@ export const RealTimeWeatherCard: React.FC<{ className?: string }> = ({
             {t('app.loading')}
           </div>
           <div className="text-sm text-gray-400 mt-2">
-            Récupération des données temps réel...
+            {t('dashboard.fetchingRealTime')}
           </div>
         </div>
       </div>
@@ -75,10 +76,10 @@ export const RealTimeWeatherCard: React.FC<{ className?: string }> = ({
       <div className={`bg-white rounded-xl shadow-lg border border-gray-200 p-6 ${className}`}>
         <div className="text-center">
           <div className="text-red-500 text-lg">
-            Erreur de récupération des données temps réel
+            {t('dashboard.realTimeError')}
           </div>
           <div className="text-sm text-gray-400 mt-2">
-            {error || 'Données non disponibles'}
+            {error || t('dashboard.dataUnavailable')}
           </div>
         </div>
       </div>
@@ -152,7 +153,7 @@ export const RealTimeWeatherCard: React.FC<{ className?: string }> = ({
     // 1. Coup de vent (rafales à 10m)
     {
       label: t('realTimeWeather.parameters.windGust'),
-      value: latestWind.windGust10m.toFixed(1),
+      value: WeatherUtils.msToKnots(latestWind.windGust10m).toFixed(1),
       unit: 'kt',
       description: t('realTimeWeather.descriptions.maxInstant'),
       icon: <Activity className="w-6 h-6" />,
@@ -164,7 +165,7 @@ export const RealTimeWeatherCard: React.FC<{ className?: string }> = ({
     // 2. Vent maximal à 50m
     {
       label: t('realTimeWeather.parameters.windSpeed50m'),
-      value: latestWind.windSpeed50m.toFixed(1),
+      value: WeatherUtils.msToKnots(latestWind.windSpeed50m).toFixed(1),
       unit: 'kt',
       description: t('realTimeWeather.descriptions.wind50m'),
       icon: <Wind className="w-6 h-6" />,
@@ -200,7 +201,7 @@ export const RealTimeWeatherCard: React.FC<{ className?: string }> = ({
     // 5. Lever du soleil
     {
       label: t('realTimeWeather.parameters.sunrise'),
-      value: sunriseTime?.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) || '--:--',
+      value: sunriseTime?.toLocaleTimeString(language === 'fr' ? 'fr-FR' : 'en-US', { hour: '2-digit', minute: '2-digit' }) || '--:--',
       unit: '',
       description: t('realTimeWeather.descriptions.localTime'),
       icon: <Sun className="w-6 h-6" />,
@@ -212,7 +213,7 @@ export const RealTimeWeatherCard: React.FC<{ className?: string }> = ({
     // 6. Coucher du soleil
     {
       label: t('realTimeWeather.parameters.sunset'),
-      value: sunsetTime?.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) || '--:--',
+      value: sunsetTime?.toLocaleTimeString(language === 'fr' ? 'fr-FR' : 'en-US', { hour: '2-digit', minute: '2-digit' }) || '--:--',
       unit: '',
       description: t('realTimeWeather.descriptions.localTime'),
       icon: <Moon className="w-6 h-6" />,
@@ -224,7 +225,7 @@ export const RealTimeWeatherCard: React.FC<{ className?: string }> = ({
     // 7. Vitesse du vent
     {
       label: t('realTimeWeather.parameters.windSpeed'),
-      value: latestWind.windSpeed10m.toFixed(1),
+      value: WeatherUtils.msToKnots(latestWind.windSpeed10m).toFixed(1),
       unit: 'kt',
       description: `${t('realTimeWeather.descriptions.surface10m')} - ${latestWind.windDirection10m.toFixed(0)}°`,
       icon: <Wind className="w-6 h-6" />,
@@ -260,7 +261,7 @@ export const RealTimeWeatherCard: React.FC<{ className?: string }> = ({
     // 10. Rafales à 50m
     {
       label: t('realTimeWeather.parameters.windGust50m'),
-      value: latestWind.windGust50m.toFixed(1),
+      value: WeatherUtils.msToKnots(latestWind.windGust50m).toFixed(1),
       unit: 'kt',
       description: t('realTimeWeather.descriptions.gust50m'),
       icon: <Activity className="w-6 h-6" />,
@@ -309,9 +310,9 @@ export const RealTimeWeatherCard: React.FC<{ className?: string }> = ({
           <div className="text-sm text-gray-500">
             {t('realTimeWeather.lastMeasurement')}: {
               lastUpdate 
-                ? lastUpdate.toLocaleTimeString('fr-FR') 
+                ? lastUpdate.toLocaleTimeString(language === 'fr' ? 'fr-FR' : 'en-US') 
                 : clientTime
-                  ? new Date(latestWind.timestamp).toLocaleTimeString('fr-FR')
+                  ? new Date(latestWind.timestamp).toLocaleTimeString(language === 'fr' ? 'fr-FR' : 'en-US')
                   : '--:--:--'
             }
           </div>

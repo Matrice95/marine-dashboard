@@ -51,7 +51,7 @@ export const CurrentChart: React.FC<CurrentChartProps> = ({ data, className = ''
     return (
       <div className={`bg-white rounded-lg shadow-lg p-6 ${className}`} data-chart-component="current-complete">
         <div className="h-[500px] w-full flex items-center justify-center">
-          <div className="text-gray-500">Chargement du graphique...</div>
+          <div className="text-gray-500">{t('chart.loadingChart')}</div>
         </div>
       </div>
     );
@@ -59,10 +59,10 @@ export const CurrentChart: React.FC<CurrentChartProps> = ({ data, className = ''
   
   const labels = data.map(item => {
     const date = new Date(item.timestamp);
-    return date.toLocaleTimeString(t('locale') as string, { 
-      hour: '2-digit',
-      hour12: false
-    }).slice(0, 2); // Garder seulement l'heure (00, 06, 12, 18)
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const hour = String(date.getHours()).padStart(2, '0');
+    return `${day}/${month} ${hour}h`;
   });
 
   const chartData = {
@@ -149,8 +149,8 @@ export const CurrentChart: React.FC<CurrentChartProps> = ({ data, className = ''
               const dataIndex = context[0].dataIndex;
               const currentData = data[dataIndex];
               return [
-                `Direction: ${Math.round(currentData.currentDirection)}°`,
-                `Vitesse en kt: ${WeatherUtils.msToKnots(currentData.totalSpeed).toFixed(1)} kt`
+                `${t('chart.tooltipDirection')}: ${Math.round(currentData.currentDirection)}°`,
+                `${t('chart.tooltipSpeedKt')}: ${WeatherUtils.msToKnots(currentData.totalSpeed).toFixed(1)} kt`
               ];
             }
             return [];
@@ -173,16 +173,18 @@ export const CurrentChart: React.FC<CurrentChartProps> = ({ data, className = ''
           font: {
             size: 11,
           },
+          maxRotation: 0,
+          autoSkip: false,
           callback: function(value, index) {
-            // Afficher seulement les heures 00, 06, 12, 18 (pas de temps de 6h)
-            const label = labels[index];
-            if (label) {
-              const hour = label.slice(0, 2); // Extraire les 2 premiers caractères (l'heure)
-              if (['00', '06', '12', '18'].includes(hour)) {
-                return label;
-              }
+            if (index >= data.length) return '';
+            const date = new Date(data[index].timestamp);
+            const hour = String(date.getHours()).padStart(2, '0');
+            if (date.getHours() === 0 || index === 0) {
+              const day = String(date.getDate()).padStart(2, '0');
+              const month = String(date.getMonth() + 1).padStart(2, '0');
+              return [`${hour}h`, `${day}/${month}`];
             }
-            return '';
+            return `${hour}h`;
           }
         }
       },
@@ -213,7 +215,7 @@ export const CurrentChart: React.FC<CurrentChartProps> = ({ data, className = ''
         position: 'right' as const,
         title: {
           display: true,
-          text: 'Vitesse du courant (kt)',
+          text: t('chart.currentSpeedAxisKt'),
           font: {
             size: 12,
             weight: 'bold',
@@ -239,7 +241,7 @@ export const CurrentChart: React.FC<CurrentChartProps> = ({ data, className = ''
     return (
       <div className="mt-6 p-4 bg-blue-50 rounded-lg" data-direction-container="current">
         <h4 className="text-sm font-semibold mb-3 text-center text-blue-800">
-          Direction du Courant (5 jours)
+          {t('chart.currentDirectionTitle')}
         </h4>
         <div className="grid grid-cols-4 md:grid-cols-10 lg:grid-cols-20 gap-2">
           {data.map((item, index) => {
@@ -264,7 +266,7 @@ export const CurrentChart: React.FC<CurrentChartProps> = ({ data, className = ''
                 </div>
                 <div 
                   className={`relative w-8 h-8 rounded-full border-2 flex items-center justify-center transition-all hover:scale-110 ${getSpeedColor(speed)}`}
-                  title={`Direction: ${Math.round(item.currentDirection)}° - Vitesse: ${speed.toFixed(2)} m/s`}
+                  title={`${t('chart.tooltipDirection')}: ${Math.round(item.currentDirection)}° - ${t('chart.tooltipSpeedKt')}: ${speed.toFixed(2)} m/s`}
                 >
                   <Navigation 
                     className="w-4 h-4"
@@ -287,19 +289,19 @@ export const CurrentChart: React.FC<CurrentChartProps> = ({ data, className = ''
           <div className="flex flex-wrap gap-4 text-xs">
             <div className="flex items-center gap-1">
               <div className="w-3 h-3 rounded-full bg-green-200 border border-green-400"></div>
-              <span className="text-gray-800 font-medium">Faible (&lt; 0.3 m/s)</span>
+              <span className="text-gray-800 font-medium">{t('chart.currentLegendWeak')}</span>
             </div>
             <div className="flex items-center gap-1">
               <div className="w-3 h-3 rounded-full bg-yellow-200 border border-yellow-400"></div>
-              <span className="text-gray-800 font-medium">Modéré (0.3-0.6 m/s)</span>
+              <span className="text-gray-800 font-medium">{t('chart.currentLegendModerate')}</span>
             </div>
             <div className="flex items-center gap-1">
               <div className="w-3 h-3 rounded-full bg-orange-200 border border-orange-400"></div>
-              <span className="text-gray-800 font-medium">Fort (0.6-1.0 m/s)</span>
+              <span className="text-gray-800 font-medium">{t('chart.currentLegendStrong')}</span>
             </div>
             <div className="flex items-center gap-1">
               <div className="w-3 h-3 rounded-full bg-red-200 border border-red-400"></div>
-              <span className="text-gray-800 font-medium">Très fort (&gt; 1.0 m/s)</span>
+              <span className="text-gray-800 font-medium">{t('chart.currentLegendVeryStrong')}</span>
             </div>
           </div>
         </div>

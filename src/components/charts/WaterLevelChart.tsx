@@ -51,7 +51,7 @@ export const WaterLevelChart: React.FC<WaterLevelChartProps> = ({ data, classNam
     return (
       <div className={`bg-white rounded-lg shadow-lg p-6 ${className}`} data-chart-component="waterlevel-complete">
         <div className="h-[400px] w-full flex items-center justify-center">
-          <div className="text-gray-500">Chargement du graphique...</div>
+          <div className="text-gray-500">{t('chart.loadingChart')}</div>
         </div>
       </div>
     );
@@ -59,10 +59,10 @@ export const WaterLevelChart: React.FC<WaterLevelChartProps> = ({ data, classNam
   
   const labels = data.map(item => {
     const date = new Date(item.timestamp);
-    return date.toLocaleTimeString(t('locale') as string, { 
-      hour: '2-digit',
-      hour12: false
-    }).slice(0, 2);
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const hour = String(date.getHours()).padStart(2, '0');
+    return `${day}/${month} ${hour}h`;
   });
 
   const chartData = {
@@ -108,6 +108,21 @@ export const WaterLevelChart: React.FC<WaterLevelChartProps> = ({ data, classNam
           display: true,
           text: t('chart.timeHours'),
         },
+        ticks: {
+          maxRotation: 0,
+          autoSkip: false,
+          callback: function(value, index) {
+            if (index >= data.length) return '';
+            const date = new Date(data[index].timestamp);
+            const hour = String(date.getHours()).padStart(2, '0');
+            if (date.getHours() === 0 || index === 0) {
+              const day = String(date.getDate()).padStart(2, '0');
+              const month = String(date.getMonth() + 1).padStart(2, '0');
+              return [`${hour}h`, `${day}/${month}`];
+            }
+            return `${hour}h`;
+          }
+        }
       },
       y: {
         type: 'linear' as const,

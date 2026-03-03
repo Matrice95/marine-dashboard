@@ -176,7 +176,7 @@ const getDefaultSettings = (t?: (key: string) => string): SettingsData => ({
     }
   },
   fogRisk: {
-    low: 0, medium: 0, high: 1, critical: 1,
+    low: 1, medium: 2, high: 3, critical: 3,
     unit: '',
     recommendations: {
       low: t ? t('settings.defaultRecommendations.visibility.low') : 'Pas de risque de brouillard - Visibilité claire',

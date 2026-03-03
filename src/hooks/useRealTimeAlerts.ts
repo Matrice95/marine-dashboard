@@ -145,7 +145,7 @@ export const useRealTimeAlerts = (): RealTimeAlerts => {
       // Risque brouillard (calculé basé sur visibilité et humidité)
       {
         key: 'fogRisk' as const,
-        value: wind.visibility < 5 && wind.humidity > 85 ? 1 : 0,
+        value: wind.visibility < 2 ? 3 : (wind.visibility < 5 && wind.humidity > 85 ? 2 : (wind.visibility < 10 && wind.humidity > 70 ? 1 : 0)),
         unit: '',
         label: 'Risque brouillard'
       }
